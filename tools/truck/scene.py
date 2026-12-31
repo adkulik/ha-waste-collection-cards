@@ -17,4 +17,4 @@ for n in(0,1):
     save(layer(fir(*SLOTS[3],PZ),n,2*W,2*H,256,PZ,[2*k for k in t]),f'build/out/tree-{m}.png'); print(m,'kész',flush=True)
 json.dump(info,open('build/out/info.json','w'))
 for n in(0,1):
-    m=['day','night'][n]; save(layer(truck(n)+pavement()+BUSH(),n,W,H,420,0),f'build/out/truck-{m}.png'); print('truck',m,flush=True)
+    m=['day','night'][n]; save(layer(truck(n)+pavement(),n,W,H,420,0),f'build/out/truck-{m}.png'); print('truck',m,flush=True)

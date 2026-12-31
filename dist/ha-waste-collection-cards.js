@@ -5,7 +5,7 @@
  * Six dashboard cards that read a waste collection calendar, made for
  * mampfes/hacs_waste_collection_schedule. MIT License.
  */
-const CARD_VERSION = "1.4.0";
+const CARD_VERSION = "1.4.1";
 const DOCS = "https://github.com/adkulik/ha-waste-collection-cards";
 
 /* ------------------------------------------------------------------ texts */
@@ -943,8 +943,8 @@ class WasteTruckCard extends WasteStreetCard {
     const isTree = (type) => this._style(type).icon === "mdi:pine-tree";
     const shown = [...types].sort((a, b) => isTree(a) - isTree(b)).slice(0, 4);
     // [left, top, width] on the 1400 x 784 picture, along the pavement
-    const bins = [[417, 410, 246], [309, 385, 240], [206, 361, 234], [108, 338, 228]];
-    const trees = [[440, 367, 178], [331, 343, 173], [227, 320, 169], [129, 298, 165]];
+    const bins = [[412, 403, 242], [309, 378, 240], [207, 353, 238], [107, 329, 236]];
+    const trees = [[437, 369, 169], [333, 344, 168], [231, 320, 166], [131, 296, 165]];
     const things = shown.map((type, i) => {
       const at = ([left, top, width]) => `left:${(left / 14).toFixed(2)}%;top:${(top / 7.84).toFixed(2)}%;width:${(width / 14).toFixed(2)}%`;
       if (isTree(type)) return `<div style="${at(trees[i])};aspect-ratio:165/265"><img src="${picture(`tree-${mode}`)}" alt=""></div>`;

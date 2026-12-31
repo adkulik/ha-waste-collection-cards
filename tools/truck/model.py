@@ -165,16 +165,6 @@ def leaves(centers,normals,size,bsdf,elong=1.7):
     v=np.stack([centers-t*s*elong,centers+b*s*.7,centers+t*s*elong,centers-b*s*.7],1).reshape(-1,3); k=np.arange(n)[:,None]*4
     f=np.concatenate([k+[0,1,2],k+[0,2,3]]); return ply(v,f,None,nm(),bsdf)
 def leaf(h): return {'type':'twosided','b':{'type':'diffuse','reflectance':{'type':'rgb','value':srgb(h)}}}
-def bush(blobs,count,size=.075,shades=('#3f8f3a','#2f7a33','#5aa746','#276b2f')):
-    o=[]; vol=np.array([b[3]**2 for b in blobs]); 
-    for h in shades:
-        C=[];Nn=[]
-        for (cx,cy,cz,r),w in zip(blobs,vol/vol.sum()):
-            k=int(count/len(shades)*w); d=rng.normal(size=(k,3)); d/=np.linalg.norm(d,axis=1)[:,None]; q=r*rng.uniform(.72,1.05,(k,1))
-            C.append(np.array([cx,cy,cz])+d*q*[1,1,.92]); Nn.append(d)
-        C=np.concatenate(C);Nn=np.concatenate(Nn); k=C[:,2]>.03; o.append(leaves(C[k],Nn[k],size,leaf(h)))
-    for cx,cy,cz,r in blobs: o.append({'type':'sphere','center':[cx,cy,cz],'radius':r*.74,'bsdf':leaf('#1d4f24')})
-    return o
 def fir(x,y,z=0,H=1.75):
     """A small fir: whorls of drooping branches with needles."""
     seg={'#2f7d46':[], '#256a3b':[], '#3b9152':[]}; keys=list(seg)
@@ -195,6 +185,7 @@ def fir(x,y,z=0,H=1.75):
     return o
 PZ=.13
 def pavement():
-    o=[]; M=matt(srgb('#b9bfc2'),.85,.2); K=matt(srgb('#9aa1a5'),.85,.2)
-    for i in range(6): o.append(box(-1.62+i*1.2,-1.62+i*1.2+1.185,-4.72,-3.02,0,PZ,M,.02))
-    o.append(box(-1.64,5.58,-3.0,-2.86,0,PZ+.015,K,.03)); return o
+    """As long as the truck, so that the two are seen to be parallel."""
+    o=[]; M=matt(srgb('#b9bfc2'),.85,.2); K=matt(srgb('#9aa1a5'),.85,.2); x0,n,w=-1.0,8,1.1125
+    for i in range(n): o.append(box(x0+i*w,x0+i*w+w-.015,-4.62,-3.02,0,PZ,M,.02))
+    o.append(box(x0-.02,x0+n*w,-3.0,-2.86,0,PZ+.015,K,.03)); return o

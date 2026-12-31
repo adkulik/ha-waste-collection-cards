@@ -1,7 +1,8 @@
 import sys,os; [os.makedirs(d,exist_ok=True) for d in('build/m','build/out')]; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from model import *
 from PIL import Image
-CAM=dict(origin=[18,-21,8.6],target=[3.05,-.95,1.12],fov=24.6)
+# far away with a long lens: parallel edges stay parallel
+CAM=dict(origin=[3.5+15*3.2,-1.35-19*3.2,1.2+7.6*3.2],target=[3.5,-1.35,1.36],fov=8.15)
 def sensor(W,H,crop=None):
     film={'type':'hdrfilm','width':W,'height':H,'pixel_format':'rgba','rfilter':{'type':'gaussian'}}
     if crop: film.update(crop_offset_x=crop[0],crop_offset_y=crop[1],crop_width=crop[2]-crop[0],crop_height=crop[3]-crop[1])
@@ -35,7 +36,6 @@ def save(x,fn,size=None):
     im.save(fn); return im
 
 SLOTS=[(3.55,-3.85),(2.45,-3.85),(1.35,-3.85),(.25,-3.85)]; BIN=1.3
-BUSH=lambda: bush([(-1.9,1.6,1.25,1.3),(-3.0,2.5,.95,1.05),(-.9,2.9,1.6,1.35),(-2.7,.6,.6,.7)],52000)+bush([(8.6,3.4,.55,.62),(9.4,3.7,.42,.48)],9000,.06)
 def project(p,W=1400,H=784):
     o,t=np.array(CAM['origin'],float),np.array(CAM['target'],float); f=(t-o)/np.linalg.norm(t-o); r=np.cross(f,[0,0,1]); r/=np.linalg.norm(r); u=np.cross(r,f)
     d=np.asarray(p,float)-o; z=d@f; k=W/2/np.tan(np.radians(CAM['fov']/2)); return W/2+k*(d@r)/z, H/2-k*(d@u)/z, z
