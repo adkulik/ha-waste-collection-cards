@@ -2,7 +2,7 @@
 
 # Waste Collection Cards
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=adkulik&repository=ha-waste-collection-cards&category=plugin)
+[![HACS Default](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=adkulik&repository=ha-waste-collection-cards&category=plugin)
 [![GitHub release](https://img.shields.io/github/v/release/adkulik/ha-waste-collection-cards)](https://github.com/adkulik/ha-waste-collection-cards/releases)
 [![License](https://img.shields.io/github/license/adkulik/ha-waste-collection-cards)](LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-adkulik-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/adkulik)
