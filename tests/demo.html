@@ -54,7 +54,7 @@
   };
   window.setHass = (change) => { window.hass = { ...window.hass, ...change }; for (const el of document.querySelectorAll("[data-card]")) el.hass = window.hass; };
   window.show = (type, config = {}) => {
-    const name = type === "street" ? "waste-collection-street-card" : `waste-${type}-card`;
+    const name = ["street", "truck"].includes(type) ? `waste-collection-${type}-card` : `waste-${type}-card`;
     const el = document.createElement(name);
     el.dataset.card = type;
     el.setConfig({ type: `custom:${name}`, entity: ID, ...config });
@@ -64,7 +64,7 @@
   };
   if (!q.get("empty")) {
     const done = { done_entity: "input_datetime.bins_out" };
-    for (const type of ["street", "bins", "month", "timeline", "line"]) show(type, type === "line" ? done : type === "street" && q.get("dark") ? { scene: "night" } : {});
+    for (const type of ["street", "truck", "bins", "month", "timeline", "line"]) show(type, type === "line" ? done : type === "street" && q.get("dark") ? { scene: "night" } : {});
   }
   window.ready = true;
 </script>

@@ -8,17 +8,20 @@
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-adkulik-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/adkulik)
 [![GitHub Sponsors](https://img.shields.io/badge/GitHub%20Sponsors-adkulik-EA4AAA?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/adkulik)
 
-Five Home Assistant dashboard cards for your waste collection calendar. They are made for the [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) integration and work with every provider it supports, in any country.
+Six Home Assistant dashboard cards for your waste collection calendar. They are made for the [Waste Collection Schedule](https://github.com/mampfes/hacs_waste_collection_schedule) integration and work with every provider it supports, in any country.
 
-![The five cards in a light theme](https://raw.githubusercontent.com/adkulik/ha-waste-collection-cards/main/images/preview-light.png)
+![Five of the cards in a light theme](https://raw.githubusercontent.com/adkulik/ha-waste-collection-cards/main/images/preview-light.png)
 
-![The five cards in a dark theme, on the evening before a collection](https://raw.githubusercontent.com/adkulik/ha-waste-collection-cards/main/images/preview-dark.png)
+![Five of the cards in a dark theme, on the evening before a collection](https://raw.githubusercontent.com/adkulik/ha-waste-collection-cards/main/images/preview-dark.png)
+
+![The truck card in a light and a dark theme](https://raw.githubusercontent.com/adkulik/ha-waste-collection-cards/main/images/preview-truck.png)
 
 ## Cards
 
 | Card | Type | What it shows |
 | --- | --- | --- |
 | **Street** | `custom:waste-collection-street-card` | A street scene that follows the calendar: the bins wait by the house, stand on the pavement the evening before, and the truck comes on the day. Below it the next date of every waste type. |
+| **Truck** | `custom:waste-collection-truck-card` | A rendered garbage truck with the bins of the next collection in the colors of their waste types, by day or by night. Below it the same as on the street card. |
 | **Bins** | `custom:waste-bins-card` | One bin per waste type that fills up as its day comes closer. Tap a bin for its next dates. |
 | **Month** | `custom:waste-month-card` | A month calendar with the collection days in the colors of the waste types. Past days stay empty, because the integration only knows the coming ones. |
 | **Timeline** | `custom:waste-timeline-card` | The coming weeks at a glance, one line per waste type. |
@@ -38,8 +41,8 @@ Names, icons and colors come from the integration, so what you set there is what
 
 ### Manual
 
-1. Download `ha-waste-collection-cards.js` from the [latest release](https://github.com/adkulik/ha-waste-collection-cards/releases).
-2. Copy it to `/config/www/`.
+1. Download `ha-waste-collection-cards.js` from the [latest release](https://github.com/adkulik/ha-waste-collection-cards/releases), and for the truck card also its `.webp` pictures.
+2. Copy them to `/config/www/`.
 3. Add it as a dashboard resource: **Settings → Dashboards → ⋮ → Resources**, URL `/local/ha-waste-collection-cards.js`, type **JavaScript module**.
 
 ## Configuration
@@ -54,13 +57,15 @@ entity: calendar.waste_collection
 | Option | Cards | Default | Description |
 | --- | --- | --- | --- |
 | `entity` | all | **required** | The calendar of the Waste Collection Schedule integration. Other calendars work too: every event name counts as a waste type. |
+| `entities` | all | – | A list of further calendars, for example of a second provider. Their collections are shown together. |
 | `title` | bins, month, timeline | – | Title of the card. |
-| `days` | street, bins, line | `120` | How many days ahead to look. Raise it for waste that is collected only a few times a year. |
+| `days` | street, truck, bins, line | `120` | How many days ahead to look. Raise it for waste that is collected only a few times a year. |
 | `weeks` | timeline | `4` | Number of weeks shown, 2 to 8. |
-| `scene` | street | `auto` | `auto` follows the sun, `day` and `night` keep the picture as it is. |
-| `show_list` | street | `true` | The next date of every waste type below the picture. |
-| `done_entity` | street, line | – | A date helper for the **Put out** button, see below. |
-| `put_out_from` | street, line | `12` | The hour from which the card reminds you on the day before. |
+| `scene` | street, truck | `auto`, on the truck card `theme` | `auto` follows the sun, `day` and `night` keep the picture as it is. The truck card also knows `theme`, which follows the light or dark theme. |
+| `show_list` | street, truck | `true` | The next date of every waste type below the picture. |
+| `done_entity` | street, truck, line | – | A date helper for the **Put out** button, see below. |
+| `put_out_from` | street, truck, line | `12` | The hour from which the card reminds you on the day before. |
+| `put_out_by` | street, truck, line | – | The time by which the bins have to be out, such as `"6:00"`. The card shows it next to the date. |
 | `types` | all | – | Your own name, icon or color per waste type (YAML only). |
 
 ```yaml
@@ -101,7 +106,7 @@ actions:
 
 ## Development
 
-The whole card is one JavaScript file in `dist/`, without a build step. Run the tests with `npm test`. To see all cards without Home Assistant, serve the repository (`python3 -m http.server`) and open `/tests/demo.html`; add `?lang=hu&dark=1` for another language or the dark theme.
+The cards are one JavaScript file in `dist/`, without a build step; the pictures next to it are only for the truck card. Run the tests with `npm test`. To see all cards without Home Assistant, serve the repository (`python3 -m http.server`) and open `/tests/demo.html`; add `?lang=hu&dark=1` for another language or the dark theme.
 
 ## Support
 
@@ -112,4 +117,4 @@ These cards are free and will stay free. If you find them useful, you can suppor
 
 ## License
 
-MIT. The waste type icons are drawn by Home Assistant (Material Design Icons); the recycling symbol on the truck is from the same set (Apache 2.0).
+MIT. The waste type icons are drawn by Home Assistant (Material Design Icons); the recycling symbol on the truck is from the same set (Apache 2.0). The pictures of the truck card are based on [ha-hulladeknaptar](https://github.com/tamasmarton/ha-hulladeknaptar) by Tamas Marton (MIT, © 2026 Tamas Marton).

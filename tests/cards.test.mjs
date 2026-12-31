@@ -73,3 +73,9 @@ test("when the bins have to go out", () => {
   assert.equal(due("2027-01-22", 18), undefined);
   assert.equal(due("2027-01-27", 17, 18), undefined);
 });
+
+test("times", () => {
+  for (const value of ["6:00", "06:00", "06:00:00", 6, 360]) assert.equal(card.parseTime(value), 360);
+  assert.equal(card.parseTime("0:30"), 30);
+  for (const value of ["", undefined, "24:00", "6", "evening", -1, 5000]) assert.equal(card.parseTime(value), null);
+});

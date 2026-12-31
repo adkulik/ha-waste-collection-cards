@@ -36,5 +36,5 @@ jobs:
             exit 0
           fi
           git log -1 --pretty=%B > notes.md
-          gh release create "$TAG" dist/ha-waste-collection-cards.js \
-            --title "$TAG" --notes-file notes.md --target "$GITHUB_SHA"
+          gh release create "$TAG" dist/* \
+            --title "$TAG" --notes-file notes.md --target "$GITHUB_SHA" $([[ "$VERSION" == *-* ]] && echo --prerelease)

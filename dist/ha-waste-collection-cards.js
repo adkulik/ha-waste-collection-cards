@@ -2,36 +2,40 @@
  * Waste Collection Cards for Home Assistant
  * https://github.com/adkulik/ha-waste-collection-cards
  *
- * Five dashboard cards that read a waste collection calendar, made for
+ * Six dashboard cards that read a waste collection calendar, made for
  * mampfes/hacs_waste_collection_schedule. MIT License.
+ *
+ * The pictures of the truck card are based on
+ * https://github.com/tamasmarton/ha-hulladeknaptar
+ * Copyright (c) 2026 Tamas Marton, MIT License.
  */
-const CARD_VERSION = "1.1.0";
+const CARD_VERSION = "1.2.0";
 const DOCS = "https://github.com/adkulik/ha-waste-collection-cards";
 
 /* ------------------------------------------------------------------ texts */
 
 // Dates, day counts and lists come from Intl; only these need translating.
 const TEXT = {
-  en: { tonight: "Put it out tonight", put: "Put out", out: "It's out", then: "then {d}", none: "No collection on this day", empty: "No upcoming collections", error: "The calendar could not be loaded", retry: "Retry", pick: "Choose a calendar in the card's settings", missing: "Calendar not found: {d}", bins: "Bins", prev: "Previous month", next: "Next month" },
-  hu: { tonight: "Tedd ki ma este", put: "Kitettem", out: "Kint van", then: "utána {d}", none: "Ezen a napon nincs szállítás", empty: "Nincs közelgő szállítás", error: "A naptárat nem sikerült betölteni", retry: "Újra", pick: "Válassz naptárat a kártya beállításainál", missing: "Nincs ilyen naptár: {d}", bins: "Kukák", prev: "Előző hónap", next: "Következő hónap" },
-  de: { tonight: "Heute Abend rausstellen", put: "Rausgestellt", out: "Steht draußen", then: "danach {d}", none: "Keine Abholung an diesem Tag", empty: "Keine anstehenden Abholungen", error: "Der Kalender konnte nicht geladen werden", retry: "Erneut versuchen", pick: "Wähle in den Karteneinstellungen einen Kalender", missing: "Kalender nicht gefunden: {d}", bins: "Tonnen", prev: "Vorheriger Monat", next: "Nächster Monat" },
-  fr: { tonight: "À sortir ce soir", put: "Sorti", out: "C'est dehors", then: "puis {d}", none: "Pas de collecte ce jour-là", empty: "Aucune collecte à venir", error: "Impossible de charger le calendrier", retry: "Réessayer", pick: "Choisissez un calendrier dans les réglages de la carte", missing: "Calendrier introuvable : {d}", bins: "Poubelles", prev: "Mois précédent", next: "Mois suivant" },
-  it: { tonight: "Da esporre stasera", put: "Esposto", out: "È fuori", then: "poi {d}", none: "Nessuna raccolta in questo giorno", empty: "Nessuna raccolta in arrivo", error: "Impossibile caricare il calendario", retry: "Riprova", pick: "Scegli un calendario nelle impostazioni della scheda", missing: "Calendario non trovato: {d}", bins: "Bidoni", prev: "Mese precedente", next: "Mese successivo" },
-  nl: { tonight: "Zet vanavond buiten", put: "Buitengezet", out: "Staat buiten", then: "daarna {d}", none: "Geen inzameling op deze dag", empty: "Geen komende inzamelingen", error: "De agenda kon niet worden geladen", retry: "Opnieuw", pick: "Kies een agenda in de kaartinstellingen", missing: "Agenda niet gevonden: {d}", bins: "Containers", prev: "Vorige maand", next: "Volgende maand" },
-  es: { tonight: "Sácalo esta noche", put: "Ya lo saqué", out: "Está fuera", then: "después {d}", none: "No hay recogida este día", empty: "No hay recogidas próximas", error: "No se pudo cargar el calendario", retry: "Reintentar", pick: "Elige un calendario en los ajustes de la tarjeta", missing: "Calendario no encontrado: {d}", bins: "Cubos", prev: "Mes anterior", next: "Mes siguiente" },
-  pl: { tonight: "Wystaw dziś wieczorem", put: "Wystawione", out: "Stoi na zewnątrz", then: "potem {d}", none: "Tego dnia nie ma odbioru", empty: "Brak nadchodzących odbiorów", error: "Nie udało się wczytać kalendarza", retry: "Ponów", pick: "Wybierz kalendarz w ustawieniach karty", missing: "Nie znaleziono kalendarza: {d}", bins: "Pojemniki", prev: "Poprzedni miesiąc", next: "Następny miesiąc" },
-  sk: { tonight: "Vylož dnes večer", put: "Vyložené", out: "Je vonku", then: "potom {d}", none: "V tento deň nie je odvoz", empty: "Žiadne nadchádzajúce odvozy", error: "Kalendár sa nepodarilo načítať", retry: "Skúsiť znova", pick: "Vyber kalendár v nastaveniach karty", missing: "Kalendár sa nenašiel: {d}", bins: "Nádoby", prev: "Predchádzajúci mesiac", next: "Nasledujúci mesiac" },
-  sl: { tonight: "Postavi ven nocoj", put: "Postavljeno", out: "Je zunaj", then: "nato {d}", none: "Na ta dan ni odvoza", empty: "Ni prihajajočih odvozov", error: "Koledarja ni bilo mogoče naložiti", retry: "Poskusi znova", pick: "Izberi koledar v nastavitvah kartice", missing: "Koledarja ni mogoče najti: {d}", bins: "Zabojniki", prev: "Prejšnji mesec", next: "Naslednji mesec" },
-  hr: { tonight: "Iznesi večeras", put: "Izneseno", out: "Vani je", then: "zatim {d}", none: "Tog dana nema odvoza", empty: "Nema nadolazećih odvoza", error: "Kalendar nije moguće učitati", retry: "Pokušaj ponovno", pick: "Odaberi kalendar u postavkama kartice", missing: "Kalendar nije pronađen: {d}", bins: "Kante", prev: "Prethodni mjesec", next: "Sljedeći mjesec" },
-  da: { tonight: "Stil den ud i aften", put: "Stillet ud", out: "Står ude", then: "derefter {d}", none: "Ingen afhentning denne dag", empty: "Ingen kommende afhentninger", error: "Kalenderen kunne ikke indlæses", retry: "Prøv igen", pick: "Vælg en kalender i kortets indstillinger", missing: "Kalenderen blev ikke fundet: {d}", bins: "Spande", prev: "Forrige måned", next: "Næste måned" },
-  sv: { tonight: "Ställ ut i kväll", put: "Utställd", out: "Står ute", then: "sedan {d}", none: "Ingen hämtning den här dagen", empty: "Inga kommande hämtningar", error: "Kalendern kunde inte läsas in", retry: "Försök igen", pick: "Välj en kalender i kortets inställningar", missing: "Kalendern hittades inte: {d}", bins: "Kärl", prev: "Föregående månad", next: "Nästa månad" },
-  nb: { tonight: "Sett den ut i kveld", put: "Satt ut", out: "Står ute", then: "deretter {d}", none: "Ingen henting denne dagen", empty: "Ingen kommende hentinger", error: "Kalenderen kunne ikke lastes inn", retry: "Prøv igjen", pick: "Velg en kalender i kortets innstillinger", missing: "Fant ikke kalenderen: {d}", bins: "Dunker", prev: "Forrige måned", next: "Neste måned" },
-  fi: { tonight: "Vie ulos tänä iltana", put: "Viety ulos", out: "On ulkona", then: "sitten {d}", none: "Ei noutoa tänä päivänä", empty: "Ei tulevia noutoja", error: "Kalenteria ei voitu ladata", retry: "Yritä uudelleen", pick: "Valitse kalenteri kortin asetuksissa", missing: "Kalenteria ei löydy: {d}", bins: "Astiat", prev: "Edellinen kuukausi", next: "Seuraava kuukausi" },
+  en: { tonight: "Put it out tonight", by: "has to be out by {d}", put: "Put out", out: "It's out", then: "then {d}", none: "No collection on this day", empty: "No upcoming collections", error: "The calendar could not be loaded", retry: "Retry", pick: "Choose a calendar in the card's settings", missing: "Calendar not found: {d}", bins: "Bins", prev: "Previous month", next: "Next month" },
+  hu: { tonight: "Tedd ki ma este", by: "legyen kint {d}-ig", put: "Kitettem", out: "Kint van", then: "utána {d}", none: "Ezen a napon nincs szállítás", empty: "Nincs közelgő szállítás", error: "A naptárat nem sikerült betölteni", retry: "Újra", pick: "Válassz naptárat a kártya beállításainál", missing: "Nincs ilyen naptár: {d}", bins: "Kukák", prev: "Előző hónap", next: "Következő hónap" },
+  de: { tonight: "Heute Abend rausstellen", by: "bis {d} rausstellen", put: "Rausgestellt", out: "Steht draußen", then: "danach {d}", none: "Keine Abholung an diesem Tag", empty: "Keine anstehenden Abholungen", error: "Der Kalender konnte nicht geladen werden", retry: "Erneut versuchen", pick: "Wähle in den Karteneinstellungen einen Kalender", missing: "Kalender nicht gefunden: {d}", bins: "Tonnen", prev: "Vorheriger Monat", next: "Nächster Monat" },
+  fr: { tonight: "À sortir ce soir", by: "à sortir avant {d}", put: "Sorti", out: "C'est dehors", then: "puis {d}", none: "Pas de collecte ce jour-là", empty: "Aucune collecte à venir", error: "Impossible de charger le calendrier", retry: "Réessayer", pick: "Choisissez un calendrier dans les réglages de la carte", missing: "Calendrier introuvable : {d}", bins: "Poubelles", prev: "Mois précédent", next: "Mois suivant" },
+  it: { tonight: "Da esporre stasera", by: "da esporre entro le {d}", put: "Esposto", out: "È fuori", then: "poi {d}", none: "Nessuna raccolta in questo giorno", empty: "Nessuna raccolta in arrivo", error: "Impossibile caricare il calendario", retry: "Riprova", pick: "Scegli un calendario nelle impostazioni della scheda", missing: "Calendario non trovato: {d}", bins: "Bidoni", prev: "Mese precedente", next: "Mese successivo" },
+  nl: { tonight: "Zet vanavond buiten", by: "buiten zetten vóór {d}", put: "Buitengezet", out: "Staat buiten", then: "daarna {d}", none: "Geen inzameling op deze dag", empty: "Geen komende inzamelingen", error: "De agenda kon niet worden geladen", retry: "Opnieuw", pick: "Kies een agenda in de kaartinstellingen", missing: "Agenda niet gevonden: {d}", bins: "Containers", prev: "Vorige maand", next: "Volgende maand" },
+  es: { tonight: "Sácalo esta noche", by: "sácalo antes de las {d}", put: "Ya lo saqué", out: "Está fuera", then: "después {d}", none: "No hay recogida este día", empty: "No hay recogidas próximas", error: "No se pudo cargar el calendario", retry: "Reintentar", pick: "Elige un calendario en los ajustes de la tarjeta", missing: "Calendario no encontrado: {d}", bins: "Cubos", prev: "Mes anterior", next: "Mes siguiente" },
+  pl: { tonight: "Wystaw dziś wieczorem", by: "wystaw do {d}", put: "Wystawione", out: "Stoi na zewnątrz", then: "potem {d}", none: "Tego dnia nie ma odbioru", empty: "Brak nadchodzących odbiorów", error: "Nie udało się wczytać kalendarza", retry: "Ponów", pick: "Wybierz kalendarz w ustawieniach karty", missing: "Nie znaleziono kalendarza: {d}", bins: "Pojemniki", prev: "Poprzedni miesiąc", next: "Następny miesiąc" },
+  sk: { tonight: "Vylož dnes večer", by: "vylož do {d}", put: "Vyložené", out: "Je vonku", then: "potom {d}", none: "V tento deň nie je odvoz", empty: "Žiadne nadchádzajúce odvozy", error: "Kalendár sa nepodarilo načítať", retry: "Skúsiť znova", pick: "Vyber kalendár v nastaveniach karty", missing: "Kalendár sa nenašiel: {d}", bins: "Nádoby", prev: "Predchádzajúci mesiac", next: "Nasledujúci mesiac" },
+  sl: { tonight: "Postavi ven nocoj", by: "postavi ven do {d}", put: "Postavljeno", out: "Je zunaj", then: "nato {d}", none: "Na ta dan ni odvoza", empty: "Ni prihajajočih odvozov", error: "Koledarja ni bilo mogoče naložiti", retry: "Poskusi znova", pick: "Izberi koledar v nastavitvah kartice", missing: "Koledarja ni mogoče najti: {d}", bins: "Zabojniki", prev: "Prejšnji mesec", next: "Naslednji mesec" },
+  hr: { tonight: "Iznesi večeras", by: "iznesi do {d}", put: "Izneseno", out: "Vani je", then: "zatim {d}", none: "Tog dana nema odvoza", empty: "Nema nadolazećih odvoza", error: "Kalendar nije moguće učitati", retry: "Pokušaj ponovno", pick: "Odaberi kalendar u postavkama kartice", missing: "Kalendar nije pronađen: {d}", bins: "Kante", prev: "Prethodni mjesec", next: "Sljedeći mjesec" },
+  da: { tonight: "Stil den ud i aften", by: "skal stå ude senest kl. {d}", put: "Stillet ud", out: "Står ude", then: "derefter {d}", none: "Ingen afhentning denne dag", empty: "Ingen kommende afhentninger", error: "Kalenderen kunne ikke indlæses", retry: "Prøv igen", pick: "Vælg en kalender i kortets indstillinger", missing: "Kalenderen blev ikke fundet: {d}", bins: "Spande", prev: "Forrige måned", next: "Næste måned" },
+  sv: { tonight: "Ställ ut i kväll", by: "ska stå ute senast kl. {d}", put: "Utställd", out: "Står ute", then: "sedan {d}", none: "Ingen hämtning den här dagen", empty: "Inga kommande hämtningar", error: "Kalendern kunde inte läsas in", retry: "Försök igen", pick: "Välj en kalender i kortets inställningar", missing: "Kalendern hittades inte: {d}", bins: "Kärl", prev: "Föregående månad", next: "Nästa månad" },
+  nb: { tonight: "Sett den ut i kveld", by: "må stå ute senest kl. {d}", put: "Satt ut", out: "Står ute", then: "deretter {d}", none: "Ingen henting denne dagen", empty: "Ingen kommende hentinger", error: "Kalenderen kunne ikke lastes inn", retry: "Prøv igjen", pick: "Velg en kalender i kortets innstillinger", missing: "Fant ikke kalenderen: {d}", bins: "Dunker", prev: "Forrige måned", next: "Neste måned" },
+  fi: { tonight: "Vie ulos tänä iltana", by: "vie ulos viimeistään klo {d}", put: "Viety ulos", out: "On ulkona", then: "sitten {d}", none: "Ei noutoa tänä päivänä", empty: "Ei tulevia noutoja", error: "Kalenteria ei voitu ladata", retry: "Yritä uudelleen", pick: "Valitse kalenteri kortin asetuksissa", missing: "Kalenteria ei löydy: {d}", bins: "Astiat", prev: "Edellinen kuukausi", next: "Seuraava kuukausi" },
 };
 
 const EDITOR_TEXT = {
-  en: { entity: "Waste collection calendar", title: "Title (empty = default)", days: "Days ahead", done_entity: "Date helper for the “Put out” button (optional)", put_out_from: "Remind the day before from", show_list: "Show the next date of every waste type", scene: "Picture", weeks: "Weeks shown", scene_auto: "Follows the sun", scene_day: "Always day", scene_night: "Always night", done_help: "Create it under Settings → Devices & services → Helpers → Date and/or time → Date. Without it the button is not shown." },
-  hu: { entity: "Hulladéknaptár", title: "Cím (üresen: alapértelmezett)", days: "Ennyi napra előre", done_entity: "Dátum segéd a „Kitettem” gombhoz (nem kötelező)", put_out_from: "Emlékeztetés előző nap ettől", show_list: "Minden hulladékfajta következő napja", scene: "Kép", weeks: "Megjelenített hetek", scene_auto: "A nap állását követi", scene_day: "Mindig nappal", scene_night: "Mindig éjszaka", done_help: "Itt hozd létre: Beállítások → Eszközök és szolgáltatások → Segédek → Dátum és/vagy idő → Dátum. Enélkül a gomb nem jelenik meg." },
+  en: { entity: "Waste collection calendar", entities: "Further calendars (optional)", put_out_by: "Has to be out by (optional)", scene_theme: "Follows the theme", title: "Title (empty = default)", days: "Days ahead", done_entity: "Date helper for the “Put out” button (optional)", put_out_from: "Remind the day before from", show_list: "Show the next date of every waste type", scene: "Picture", weeks: "Weeks shown", scene_auto: "Follows the sun", scene_day: "Always day", scene_night: "Always night", done_help: "Create it under Settings → Devices & services → Helpers → Date and/or time → Date. Without it the button is not shown." },
+  hu: { entity: "Hulladéknaptár", entities: "További naptárak (nem kötelező)", put_out_by: "Eddig legyen kint (nem kötelező)", scene_theme: "A témához igazodik", title: "Cím (üresen: alapértelmezett)", days: "Ennyi napra előre", done_entity: "Dátum segéd a „Kitettem” gombhoz (nem kötelező)", put_out_from: "Emlékeztetés előző nap ettől", show_list: "Minden hulladékfajta következő napja", scene: "Kép", weeks: "Megjelenített hetek", scene_auto: "A nap állását követi", scene_day: "Mindig nappal", scene_night: "Mindig éjszaka", done_help: "Itt hozd létre: Beállítások → Eszközök és szolgáltatások → Segédek → Dátum és/vagy idő → Dátum. Enélkül a gomb nem jelenik meg." },
 };
 
 /* ---------------------------------------------------------------- helpers */
@@ -146,6 +150,13 @@ export function accent(rgb, dark) {
   return color;
 }
 
+/** "6:00", "06:00:00", 6 or 360 (how YAML can read 6:00) -> minutes after midnight, else null. */
+export function parseTime(value) {
+  if (typeof value === "number" && Number.isInteger(value) && value >= 0) return value < 24 ? value * 60 : value < 1440 ? value : null;
+  const match = /^([01]?\d|2[0-3]):([0-5]\d)(:\d\d)?$/.exec(String(value ?? "").trim());
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
+
 /** "Vegyes hulladék" -> "Vegyes" where there is little room. */
 export function shortName(name) {
   const short = name.replace(/\s*hulladék$/i, "").trim();
@@ -186,6 +197,7 @@ const STYLE = `
   .bin { position: relative; container-type: inline-size; }
   .bin svg { display: block; width: 100%; }
   .bin ha-icon { position: absolute; left: 50%; top: 58.4%; transform: translate(-50%, -50%); --mdc-icon-size: 29cqw; display: flex; }
+  .gap { padding: 0 16px 12px; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
   .rows { display: flex; flex-direction: column; }
   .row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--divider-color); font-size: 15px; line-height: 24px; }
   .row .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
@@ -230,6 +242,7 @@ class WasteCard extends HTMLElement {
     return {
       schema: [
         { name: "entity", required: true, selector: { entity: { filter: [{ domain: "calendar", integration: "waste_collection_schedule" }, { domain: "calendar" }] } } },
+        { name: "entities", selector: { entity: { multiple: true, filter: [{ domain: "calendar" }] } } },
         ...this.formFields(text),
       ],
       computeLabel: (field) => text[field.name] || field.name,
@@ -249,7 +262,9 @@ class WasteCard extends HTMLElement {
 
   setConfig(config) {
     if (!config || typeof config !== "object") throw new Error("Invalid configuration");
-    if (config.entity && !/^calendar\.\w+$/.test(config.entity)) throw new Error("`entity` must be a calendar");
+    const calendars = [...new Set([config.entity, ...[].concat(config.entities ?? [])].filter(Boolean))];
+    if (calendars.some((id) => !/^calendar\.\w+$/.test(id))) throw new Error("`entity` and `entities` must be calendars");
+    if (config.put_out_by && parseTime(config.put_out_by) === null) throw new Error("`put_out_by` must be a time such as \"6:00\"");
     if (config.done_entity && !/^input_datetime\.\w+$/.test(config.done_entity)) throw new Error("`done_entity` must be a date helper (input_datetime)");
     if (config.types && (typeof config.types !== "object" || Array.isArray(config.types))) throw new Error("`types` must map waste types to a name, icon or color");
     const number = (value, fallback, min, max) => {
@@ -258,11 +273,13 @@ class WasteCard extends HTMLElement {
     };
     this._config = {
       ...config,
+      calendars,
       days: number(config.days, 120, 1, 366),
       weeks: number(config.weeks, 4, 2, 8),
       put_out_from: number(config.put_out_from, 12, 0, 23),
     };
     this._pickups = null;
+    this._events = {};
     this._loaded = undefined;
     this._error = false;
     this._update();
@@ -310,14 +327,15 @@ class WasteCard extends HTMLElement {
     if (!this._hass || !this._config || !this.isConnected) return;
     const hass = this._hass;
     this._now = zonedNow(new Date(), this._zone);
-    const state = hass.states?.[this._config.entity];
-    const wanted = state && `${this._config.entity}|${this._now.key}|${state.last_updated}|${this._range()}|${Math.floor(Date.now() / 1800000)}`;
+    const states = this._config.calendars.map((id) => hass.states?.[id]);
+    const found = this._config.calendars.filter((id, i) => states[i]);
+    const wanted = found.length && `${found.map((id) => `${id}@${hass.states[id].last_updated}`)}|${this._now.key}|${this._range()}|${Math.floor(Date.now() / 1800000)}`;
     const again = this._error && !this._loading && Date.now() - this._failedAt >= 55000;
     if (wanted && (wanted !== this._loaded || again)) {
       this._loaded = wanted;
-      this._load(state.last_updated);
+      this._load(found);
     }
-    const seen = [state, hass.states?.[this._config.done_entity], hass.states?.["sun.sun"]?.state, this._lang, hass.themes?.darkMode, this._now.key, this._now.hour];
+    const seen = [...states, hass.states?.[this._config.done_entity], hass.states?.["sun.sun"]?.state, this._lang, hass.themes?.darkMode, this._now.key, this._now.hour];
     if (!this._seen || seen.some((value, i) => value !== this._seen[i])) {
       this._seen = seen;
       this._render();
@@ -329,22 +347,26 @@ class WasteCard extends HTMLElement {
     return `${this._now.key}|${dayKey(dayNumber(this._now.key) + this._config.days + 1)}`;
   }
 
-  async _load(version) {
+  async _load(calendars) {
     const token = ++this._token;
     this._loading = true;
     const [start, end] = this._range().split("|");
-    try {
-      const events = await loadEvents(this._hass, this._config.entity, start, end, version);
-      if (token !== this._token) return;
-      this._pickups = toPickups(events, this._zone);
-      this._error = false;
-    } catch (err) {
-      if (token !== this._token) return;
-      console.warn("ha-waste-collection-cards:", err);
+    const { states } = this._hass;
+    const results = await Promise.allSettled(calendars.map((id) => loadEvents(this._hass, id, start, end, states[id].last_updated)));
+    if (token !== this._token) return;
+    this._error = false;
+    results.forEach((result, i) => {
+      if (result.status === "fulfilled") {
+        this._events[calendars[i]] = result.value;
+        return;
+      }
+      console.warn("ha-waste-collection-cards:", result.reason);
       this._error = true;
-      // The next minute's update tries again.
+      // The next minute's update tries again; until then the last known events stay.
       this._failedAt = Date.now();
-    }
+    });
+    const known = this._config.calendars.filter((id) => this._events[id]);
+    if (known.length) this._pickups = toPickups(known.flatMap((id) => this._events[id] || []), this._zone);
     this._loading = false;
     this._render();
   }
@@ -375,7 +397,7 @@ class WasteCard extends HTMLElement {
       this._render();
       this._update();
     } else if (act === "more") {
-      this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: this._config.entity } }));
+      this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: arg || this._config.calendars[0] } }));
     } else if (act === "out") {
       this._setOut(arg);
     }
@@ -413,6 +435,17 @@ class WasteCard extends HTMLElement {
     return this._date(date, { month: "long", day: "numeric", weekday: "long" });
   }
 
+  /** "has to be out by 6:00" while that is still ahead, else "". */
+  _by(date) {
+    const minutes = parseTime(this._config.put_out_by);
+    if (minutes === null || this._until(date) < 1) return "";
+    const format = this._hass.locale?.time_format;
+    const time = new Intl.DateTimeFormat(this._lang, {
+      timeZone: "UTC", hour: "numeric", minute: "2-digit", ...(format === "12" ? { hour12: true } : format === "24" ? { hourCycle: "h23" } : {}),
+    }).format(new Date(minutes * 60000));
+    return this._t("by", time);
+  }
+
   _relative(date) {
     const text = new Intl.RelativeTimeFormat(this._lang, { numeric: "auto" }).format(this._until(date), "day");
     return text.charAt(0).toLocaleUpperCase(this._lang) + text.slice(1);
@@ -425,12 +458,18 @@ class WasteCard extends HTMLElement {
   }
 
   _style(type) {
-    const shared = this._hass.states?.[this._config.entity]?.attributes?.waste_types?.[type] || {};
+    const shared = this._config.calendars.map((id) => this._hass.states?.[id]?.attributes?.waste_types?.[type]).find(Boolean) || {};
     const own = this._config.types?.[type] || {};
     const rgb = parseHex(own.color) || parseHex(shared.color) || FALLBACK;
     const icon = [own.icon, shared.icon].find((i) => /^[\w-]+:[\w-]+$/.test(i || "")) || "mdi:trash-can";
     const dark = Boolean(this._hass.themes?.darkMode);
     return { name: String(own.name || type), icon, rgb, solid: solid(rgb, dark), accent: accent(rgb, dark) };
+  }
+
+  /** The calendar a type comes from. */
+  _calendarOf(type) {
+    const has = (id) => (Array.isArray(this._events[id]) ? this._events[id] : []).some((event) => String(event?.summary ?? "").trim() === type);
+    return this._config.calendars.find(has) || this._config.calendars[0];
   }
 
   _names(types, short = false) {
@@ -468,11 +507,20 @@ class WasteCard extends HTMLElement {
 
   /** The text to show instead of the card's content, or null. */
   _message() {
-    const { entity } = this._config;
-    if (!entity) return this._t("pick");
-    if (!this._hass.states?.[entity]) return this._t("missing", entity);
+    const { calendars } = this._config;
+    if (!calendars.length) return this._t("pick");
+    if (!calendars.some((id) => this._hass.states?.[id])) return this._t("missing", calendars[0]);
     if (this._pickups) return this._upcoming.length || this.constructor.showsEmpty ? null : this._t("empty");
     return this._error ? this._t("error") : "";
+  }
+
+  /** With several calendars: which of them the card knows nothing about. */
+  _gaps() {
+    if (!this._pickups || this._loading) return "";
+    const { calendars } = this._config;
+    const lines = calendars.filter((id) => !this._events[id]).map((id) =>
+      this._hass.states?.[id] ? `${this._t("error")}: ${id}` : this._t("missing", id));
+    return lines.map((line) => `<div class="gap muted">${esc(line)}</div>`).join("");
   }
 
   _render() {
@@ -480,9 +528,10 @@ class WasteCard extends HTMLElement {
     const message = this._message();
     const retry = this._error && !this._pickups ? this._retry() : "";
     const content = message === null ? this.content() : `<div class="message"><span>${esc(message)}</span>${retry}</div>`;
+    const gaps = this._gaps();
     const active = this.shadowRoot.activeElement;
     const { act, arg } = active?.dataset || {};
-    this.shadowRoot.innerHTML = `<style>${STYLE}${this.constructor.css || ""}</style><ha-card>${content}</ha-card>`;
+    this.shadowRoot.innerHTML = `<style>${STYLE}${this.constructor.css || ""}</style><ha-card>${content}${gaps}</ha-card>`;
     if (act) [...this.shadowRoot.querySelectorAll("[data-act]")].find((el) => el.dataset.act === act && el.dataset.arg === arg)?.focus();
   }
 }
@@ -492,15 +541,18 @@ const DAYS_FIELD = { name: "days", default: 120, selector: { number: { min: 7, m
 const DUTY_FIELDS = [
   { name: "done_entity", selector: { entity: { domain: "input_datetime" } } },
   { name: "put_out_from", default: 12, selector: { number: { min: 0, max: 23, mode: "box", unit_of_measurement: "h" } } },
+  { name: "put_out_by", selector: { time: { no_second: true } } },
 ];
 
 /* ------------------------------------------------------------ 1. street */
 
 class WasteStreetCard extends WasteCard {
+  static scenes = ["auto", "day", "night"];
+
   static formFields(text) {
     const option = (value) => ({ value, label: text[`scene_${value}`] });
     return [
-      { name: "scene", default: "auto", selector: { select: { mode: "dropdown", options: ["auto", "day", "night"].map(option) } } },
+      { name: "scene", default: this.scenes[0], selector: { select: { mode: "dropdown", options: this.scenes.map(option) } } },
       { name: "show_list", default: true, selector: { boolean: {} } },
       ...DUTY_FIELDS,
       DAYS_FIELD,
@@ -531,7 +583,7 @@ class WasteStreetCard extends WasteCard {
 
   _night() {
     if (this._config.scene === "day" || this._config.scene === "night") return this._config.scene === "night";
-    const sun = this._hass.states?.["sun.sun"]?.state;
+    const sun = this._config.scene !== "theme" && this._hass.states?.["sun.sun"]?.state;
     return sun ? sun === "below_horizon" : Boolean(this._hass.themes?.darkMode);
   }
 
@@ -543,7 +595,7 @@ class WasteStreetCard extends WasteCard {
     const rows = this._config.show_list === false ? "" : rest.map(({ type, dates }) =>
       `<div class="row">${this._icon(type)}<span class="name">${esc(this._style(type).name)}</span><span class="date muted">${esc(this._short(dates[0]))}</span><span class="count">${esc(this._count(dates[0]))}</span></div>`).join("");
     return `${this._scene(next.types, days, Boolean(duty))}
-      <div class="top"><div class="lead"><div class="when">${esc(this._relative(next.date))}</div>${duty?.button ? this._button(duty) : pill}</div><div class="what">${esc(this._names(next.types))}</div><div class="muted">${esc(this._long(next.date))}</div></div>
+      <div class="top"><div class="lead"><div class="when">${esc(this._relative(next.date))}</div>${duty?.button ? this._button(duty) : pill}</div><div class="what">${esc(this._names(next.types))}</div><div class="muted">${esc([this._long(next.date), this._by(next.date)].filter(Boolean).join(" · "))}</div></div>
       ${rows ? `<div class="rows">${rows}</div>` : ""}`;
   }
 
@@ -692,6 +744,7 @@ class WasteMonthCard extends WasteCard {
       this._view = view === this._now.key.slice(0, 7) ? undefined : view;
       this._day = undefined;
       this._pickups = [];
+      this._events = {};
       this._render();
       this._update();
     } else super._act(act, arg);
@@ -745,7 +798,7 @@ class WasteMonthCard extends WasteCard {
       ? `<div class="sel"><div><b>${esc(this._long(selected))}</b><div class="muted">${esc(chosen ? this._names(chosen) : this._error || this._loading || selected < today ? "" : this._t("none"))}</div></div>${chosen && selected >= today ? `<strong>${esc(this._relative(selected))}</strong>` : ""}</div>`
       : "";
     // The integration drops past collections, so there is nothing to see before this month.
-    const oldest = Boolean(this._hass.states[this._config.entity].attributes?.waste_types) && month <= today.slice(0, 7);
+    const oldest = this._config.calendars.every((id) => this._hass.states[id]?.attributes?.waste_types) && month <= today.slice(0, 7);
     const arrow = (step, icon, label) => `<button data-act="month" data-arg="${step}" aria-label="${esc(this._t(label))}"${step < 0 && oldest ? " disabled" : ""}><ha-icon icon="${icon}" aria-hidden="true"></ha-icon></button>`;
     return `<div class="pad">${this._heading("")}<div class="nav">${arrow(-1, "mdi:chevron-left", "prev")}<div class="title">${esc(this._date(`${month}-01`, { year: "numeric", month: "long" }))}</div>${arrow(1, "mdi:chevron-right", "next")}</div>
       <div class="grid">${weekdays}${cells}</div>${this._error ? `<div class="message failed"><span>${esc(this._t("error"))}</span>${this._retry()}</div>` : ""}<div class="legend muted">${legend}</div>${detail}</div>`;
@@ -845,7 +898,59 @@ class WasteLineCard extends WasteCard {
       const style = this._style(type);
       return `<span style="background:${css(style.solid.bg)};color:${css(style.solid.fg)}"><ha-icon icon="${style.icon}"></ha-icon></span>`;
     }).join("");
-    return `<div class="line"><button class="open" data-act="more" data-arg=""><span class="icons" aria-hidden="true">${icons}</span><span class="text"><b>${esc(this._relative(next.date))}</b><span class="muted">${esc([names, extra].filter(Boolean).join(" · "))}</span></span></button>${this._button(duty)}</div>`;
+    return `<div class="line"><button class="open" data-act="more" data-arg="${esc(this._calendarOf(next.types[0]))}"><span class="icons" aria-hidden="true">${icons}</span><span class="text"><b>${esc(this._relative(next.date))}</b><span class="muted">${esc([names, extra, this._by(next.date)].filter(Boolean).join(" · "))}</span></span></button>${this._button(duty)}</div>`;
+  }
+}
+
+/* ------------------------------------------------------------- 6. truck */
+
+const picture = (name) => new URL(`${name}.webp?v=${CARD_VERSION}`, import.meta.url).href;
+
+/** The street card with a rendered picture. The pictures load only where this card is used. */
+class WasteTruckCard extends WasteStreetCard {
+  static scenes = ["theme", "auto", "day", "night"];
+
+  static css = `${WasteStreetCard.css}
+    .photo { position: relative; aspect-ratio: 1400 / 784; max-width: 640px; margin: 0 auto -4px;
+      mask-image: linear-gradient(#000 84%, transparent), linear-gradient(90deg, transparent, #000 6%, #000 95%, transparent); mask-composite: intersect; }
+    .photo.failed { display: none; }
+    .photo img { display: block; position: absolute; width: 100%; height: 100%; }
+    .photo > div { position: absolute; aspect-ratio: 300 / 210; container-type: inline-size; isolation: isolate; }
+    .photo .tint { position: absolute; inset: 0; mix-blend-mode: multiply; mask-size: 100% 100%; }
+    .photo ha-icon { position: absolute; left: 62%; top: 60%; transform: translate(-50%, -50%) skewY(-7deg); --mdc-icon-size: 16cqw; display: flex; }
+  `;
+
+  setConfig(config) {
+    super.setConfig({ scene: "theme", ...config });
+  }
+
+  _render() {
+    super._render();
+    for (const img of this.shadowRoot.querySelectorAll(".photo img")) {
+      img.addEventListener("error", () => {
+        console.warn("ha-waste-collection-cards: picture not found:", img.src);
+        img.closest(".photo")?.classList.add("failed");
+      });
+    }
+  }
+
+  _scene(types) {
+    const mode = this._night() ? "night" : "day";
+    const isTree = (type) => this._style(type).icon === "mdi:pine-tree";
+    const shown = [...types].sort((a, b) => isTree(a) - isTree(b)).slice(0, 4);
+    // [left, top, width] on the 1400 x 784 picture, along the pavement
+    const places = [[668, 404, 312], [800, 390, 300], [917, 374, 290], [1024, 359, 280]];
+    const things = shown.map((type, i) => {
+      const [x, y, w] = places[i];
+      const at = (left, top, width) => `left:${(left / 14).toFixed(2)}%;top:${(top / 7.84).toFixed(2)}%;width:${(width / 14).toFixed(2)}%`;
+      if (isTree(type)) return `<div style="${at(x + 26, y - 39, 280)};aspect-ratio:280/260"><img src="${picture(`tree-${mode}`)}" alt=""></div>`;
+      const style = this._style(type);
+      const ink = luminance(style.rgb) > 0.3 ? INK : WHITE;
+      const mask = `url('${picture("bin-mask")}')`;
+      return `<div style="${at(x, y, w)}"><img src="${picture(`bin-${mode}`)}" alt=""><div class="tint" style="background:${css(style.rgb)};mask-image:${mask}"></div><ha-icon icon="${style.icon}" style="color:${css(ink)};opacity:${mode === "night" ? 0.75 : 0.9}"></ha-icon></div>`;
+    });
+    // The nearer bins stand in front of the farther ones.
+    return `<div class="photo" aria-hidden="true"><img src="${picture(`truck-${mode}`)}" alt="">${things.reverse().join("")}</div>`;
   }
 }
 
@@ -853,6 +958,7 @@ class WasteLineCard extends WasteCard {
 
 const CARDS = [
   ["waste-collection-street-card", WasteStreetCard, "Waste Cards: Street", "A street scene with the bins and the truck, and the next date of every waste type."],
+  ["waste-collection-truck-card", WasteTruckCard, "Waste Cards: Truck", "A rendered garbage truck with the bins of the next collection, and the next date of every waste type."],
   ["waste-bins-card", WasteBinsCard, "Waste Cards: Bins", "One bin per waste type that fills up as its collection day comes closer."],
   ["waste-month-card", WasteMonthCard, "Waste Cards: Month", "A month calendar with the collection days in the colors of the waste types."],
   ["waste-timeline-card", WasteTimelineCard, "Waste Cards: Timeline", "The coming weeks at a glance, one line per waste type."],
