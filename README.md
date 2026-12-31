@@ -27,7 +27,7 @@ Six Home Assistant dashboard cards for your waste collection calendar. They are 
 | **Timeline** | `custom:waste-timeline-card` | The coming weeks at a glance, one line per waste type. |
 | **One line** | `custom:waste-line-card` | The next collection in a single row. |
 
-Names, icons and colors come from the integration, so what you set there is what the cards show. The cards follow your theme and use your Home Assistant language: English, Hungarian, German, French, Italian, Dutch, Spanish, Polish, Slovak, Slovenian, Croatian, Danish, Swedish, Norwegian and Finnish. In other languages the dates are translated and the few remaining texts are in English.
+Names, icons and colors come from the integration, so what you set there is what the cards show. You can also set them for one card in its editor, for example when your calendar comes from another integration and has no colors. The cards follow your theme and use your Home Assistant language: English, Hungarian, German, French, Italian, Dutch, Spanish, Polish, Slovak, Slovenian, Croatian, Danish, Swedish, Norwegian and Finnish. In other languages the dates are translated and the few remaining texts are in English.
 
 ## Installation
 
@@ -68,7 +68,7 @@ entity: calendar.waste_collection
 | `put_out_by` | street, truck, line | – | The time by which the bins have to be out, such as `"6:00"`. The card shows it next to the date. |
 | `hidden_types` | all | – | A list of waste types to leave out, with their names as in the calendar. |
 | `transparent` | all | `false` | Shows the card without its background and border. |
-| `types` | all | – | Your own name, icon or color per waste type (YAML only). |
+| `types` | all | – | Your own name, icon or color per waste type. The visual editor lists the waste types of the calendar. |
 
 ```yaml
 type: custom:waste-bins-card

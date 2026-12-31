@@ -79,3 +79,17 @@ test("times", () => {
   assert.equal(card.parseTime("0:30"), 30);
   for (const value of ["", undefined, "24:00", "6", "evening", -1, 5000]) assert.equal(card.parseTime(value), null);
 });
+
+test("the editor stores only what differs from the calendar", () => {
+  const hass = { states: { "calendar.a": { attributes: { waste_types: { Paper: { icon: "mdi:newspaper", color: "#2196F3" } } } } } };
+  const paper = card.lookOf(hass, ["calendar.a"], "Paper");
+  assert.deepEqual(paper, { name: "Paper", icon: "mdi:newspaper", rgb: [33, 150, 243] });
+  const config = { entity: "calendar.a", types: { Bio: { color: "#00ff00" } } };
+  const same = { name: "", icon: "mdi:newspaper", color: [33, 150, 243] };
+  assert.deepEqual(card.withType(config, "Paper", same, paper), config);
+  const yellow = card.withType(config, "Paper", { ...same, color: [251, 192, 45] }, paper);
+  assert.deepEqual(yellow.types, { Bio: { color: "#00ff00" }, Paper: { color: "#fbc02d" } });
+  assert.deepEqual(card.lookOf(hass, ["calendar.a"], "Paper", yellow.types.Paper).rgb, [251, 192, 45]);
+  assert.deepEqual(card.withType(yellow, "Paper", {}, paper), config);
+  assert.deepEqual(card.withType(config, "Bio", {}, card.lookOf(hass, [], "Bio")), { entity: "calendar.a" });
+});

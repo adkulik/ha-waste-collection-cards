@@ -5,7 +5,7 @@
  * Six dashboard cards that read a waste collection calendar, made for
  * mampfes/hacs_waste_collection_schedule. MIT License.
  */
-const CARD_VERSION = "1.4.1";
+const CARD_VERSION = "1.5.0";
 const DOCS = "https://github.com/adkulik/ha-waste-collection-cards";
 
 /* ------------------------------------------------------------------ texts */
@@ -30,8 +30,8 @@ const TEXT = {
 };
 
 const EDITOR_TEXT = {
-  en: { entity: "Waste collection calendar", entities: "Further calendars (optional)", hidden_types: "Waste types to leave out (optional)", transparent: "Transparent background", put_out_by: "Has to be out by (optional)", scene_theme: "Follows the theme", title: "Title (empty = default)", days: "Days ahead", done_entity: "Date helper for the “Put out” button (optional)", put_out_from: "Remind the day before from", show_list: "Show the next date of every waste type", scene: "Picture", weeks: "Weeks shown", scene_auto: "Follows the sun", scene_day: "Always day", scene_night: "Always night", done_help: "Create it under Settings → Devices & services → Helpers → Date and/or time → Date. Without it the button is not shown." },
-  hu: { entity: "Hulladéknaptár", entities: "További naptárak (nem kötelező)", hidden_types: "Kihagyott hulladékfajták (nem kötelező)", transparent: "Átlátszó háttér", put_out_by: "Eddig legyen kint (nem kötelező)", scene_theme: "A témához igazodik", title: "Cím (üresen: alapértelmezett)", days: "Ennyi napra előre", done_entity: "Dátum segéd a „Kitettem” gombhoz (nem kötelező)", put_out_from: "Emlékeztetés előző nap ettől", show_list: "Minden hulladékfajta következő napja", scene: "Kép", weeks: "Megjelenített hetek", scene_auto: "A nap állását követi", scene_day: "Mindig nappal", scene_night: "Mindig éjszaka", done_help: "Itt hozd létre: Beállítások → Eszközök és szolgáltatások → Segédek → Dátum és/vagy idő → Dátum. Enélkül a gomb nem jelenik meg." },
+  en: { entity: "Waste collection calendar", entities: "Further calendars (optional)", hidden_types: "Waste types to leave out (optional)", transparent: "Transparent background", put_out_by: "Has to be out by (optional)", scene_theme: "Follows the theme", title: "Title (empty = default)", days: "Days ahead", done_entity: "Date helper for the “Put out” button (optional)", put_out_from: "Remind the day before from", show_list: "Show the next date of every waste type", scene: "Picture", weeks: "Weeks shown", scene_auto: "Follows the sun", scene_day: "Always day", scene_night: "Always night", done_help: "Create it under Settings → Devices & services → Helpers → Date and/or time → Date. Without it the button is not shown.", types: "Name, icon and color of the waste types", types_help: "Applies to this card only.", types_none: "No collections were found in the calendar.", name: "Name (empty = default)", icon: "Icon", color: "Color", reset: "Restore default" },
+  hu: { entity: "Hulladéknaptár", entities: "További naptárak (nem kötelező)", hidden_types: "Kihagyott hulladékfajták (nem kötelező)", transparent: "Átlátszó háttér", put_out_by: "Eddig legyen kint (nem kötelező)", scene_theme: "A témához igazodik", title: "Cím (üresen: alapértelmezett)", days: "Ennyi napra előre", done_entity: "Dátum segéd a „Kitettem” gombhoz (nem kötelező)", put_out_from: "Emlékeztetés előző nap ettől", show_list: "Minden hulladékfajta következő napja", scene: "Kép", weeks: "Megjelenített hetek", scene_auto: "A nap állását követi", scene_day: "Mindig nappal", scene_night: "Mindig éjszaka", done_help: "Itt hozd létre: Beállítások → Eszközök és szolgáltatások → Segédek → Dátum és/vagy idő → Dátum. Enélkül a gomb nem jelenik meg.", types: "Hulladékfajták neve, ikonja és színe", types_help: "Csak erre a kártyára érvényes.", types_none: "A naptárban nincs szállítás.", name: "Név (üresen: alapértelmezett)", icon: "Ikon", color: "Szín", reset: "Alapértelmezett visszaállítása" },
 };
 
 /* ---------------------------------------------------------------- helpers */
@@ -126,6 +126,8 @@ export function parseHex(value) {
   const hex = match[1].length === 3 ? [...match[1]].map((c) => c + c).join("") : match[1];
   return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
 }
+
+const toHex = (rgb) => `#${rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
 
 /** A fill of the waste colour that stands out from the card, with text that is readable on it. */
 export function solid(rgb, dark = false) {
@@ -223,6 +225,203 @@ function binSvg(color, level, open) {
 const knownTypes = (hass) =>
   [...new Set(Object.values(hass?.states || {}).flatMap((state) => Object.keys(state?.attributes?.waste_types || {})))].sort((a, b) => a.localeCompare(b));
 
+const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const calendarsOf = (config) => [...new Set([config.entity, ...[].concat(config.entities ?? [])].filter(Boolean))];
+const editorText = (hass) => EDITOR_TEXT[String(hass?.locale?.language || hass?.language || "en").split("-")[0]] || EDITOR_TEXT.en;
+const zoneOf = (hass) => {
+  const own = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  return hass.locale?.time_zone === "local" ? own : hass.config?.time_zone || own;
+};
+
+/** Name, icon and color of a waste type: the card's own, else the calendar's. */
+export function lookOf(hass, calendars, type, own) {
+  const shared = calendars.map((id) => hass.states?.[id]?.attributes?.waste_types?.[type]).find(Boolean) || {};
+  const icon = [own?.icon, shared.icon].find((i) => /^[\w-]+:[\w-]+$/.test(i || "")) || "mdi:trash-can";
+  return { name: String(own?.name || type), icon, rgb: parseHex(own?.color) || parseHex(shared.color) || FALLBACK };
+}
+
+/** The config with one waste type changed; what equals the calendar's own look is not stored. */
+export function withType(config, type, value, look) {
+  const types = isObject(config.types) ? { ...config.types } : {};
+  const own = isObject(types[type]) ? { ...types[type] } : {};
+  const put = (key, wanted) => {
+    if (wanted) own[key] = wanted;
+    else delete own[key];
+  };
+  const color = Array.isArray(value.color) ? toHex(value.color) : "";
+  put("name", value.name?.trim() && value.name !== type ? value.name : "");
+  put("icon", value.icon !== look.icon ? value.icon : "");
+  put("color", color !== toHex(look.rgb) ? color : "");
+  if (Object.keys(own).length) types[type] = own;
+  else delete types[type];
+  const { types: _, ...rest } = config;
+  return Object.keys(types).length ? { ...rest, types } : rest;
+}
+
+/** Home Assistant loads its form element with the editor of one of its own cards. */
+async function loadForm() {
+  if (customElements.get("ha-form")) return;
+  const helpers = await window.loadCardHelpers();
+  const card = await helpers.createCardElement({ type: "entities", entities: [] });
+  await card.constructor.getConfigElement();
+  await customElements.whenDefined("ha-form");
+}
+
+/* ------------------------------------------------------------------ editor */
+
+const EDITOR_STYLE = `
+  :host { display: block; }
+  h3 { font-size: 16px; font-weight: 500; line-height: 24px; margin: 24px 0 0; }
+  p { margin: 0 0 8px; color: var(--secondary-text-color); font-size: 14px; line-height: 20px; }
+  details { border: 1px solid var(--divider-color); border-radius: 12px; margin-top: 8px; }
+  summary { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; cursor: pointer; list-style: none; border-radius: 12px; }
+  summary::-webkit-details-marker { display: none; }
+  summary:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  summary span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  summary .look { --mdc-icon-size: 20px; flex: none; width: 32px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
+  summary .arrow { color: var(--secondary-text-color); }
+  details[open] .arrow { transform: rotate(180deg); }
+  details > div { padding: 4px 12px 12px; }
+  button { font: inherit; font-size: 14px; font-weight: 500; min-height: 44px; padding: 0 12px; margin-top: 4px; border: 0; border-radius: 22px; background: none; color: var(--primary-color); cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--primary-color); }
+  [hidden] { display: none !important; }
+`;
+
+/** The settings of a card, and below them the look of every waste type in its calendars. */
+class WasteCardEditor extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._rows = new Map();
+    this._found = {};
+  }
+
+  setConfig(config) {
+    this._config = config;
+    this._update();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._update();
+  }
+
+  connectedCallback() {
+    this._update();
+  }
+
+  _update() {
+    if (!this._hass || !this._config || !this.cardClass) return;
+    if (!this._form) this._build();
+    const hass = this._hass;
+    const calendars = calendarsOf(this._config);
+    this._load(calendars.filter((id) => hass.states?.[id]));
+    const ofCalendars = new Set(calendars.flatMap((id) => [...Object.keys(hass.states?.[id]?.attributes?.waste_types || {}), ...(this._found[id] || [])]));
+    const own = isObject(this._config.types) ? this._config.types : {};
+    const hidden = new Set([].concat(this._config.hidden_types ?? []).map((type) => String(type).trim()));
+    const types = [...new Set([...ofCalendars, ...Object.keys(own)])].filter((type) => !hidden.has(type)).sort((a, b) => a.localeCompare(b));
+
+    const known = ofCalendars.size ? [...ofCalendars].sort((a, b) => a.localeCompare(b)) : undefined;
+    const key = `${known}|${hass.locale?.language || hass.language}`;
+    if (key !== this._schemaKey) {
+      this._schemaKey = key;
+      const { schema, computeLabel, computeHelper } = this.cardClass.getConfigForm(hass, known);
+      Object.assign(this._form, { schema, computeLabel, computeHelper });
+    }
+    this._form.hass = hass;
+    this._form.data = this._config;
+
+    const order = types.join("\n");
+    if (order !== this._order) {
+      this._order = order;
+      for (const [type, row] of this._rows) {
+        if (types.includes(type)) continue;
+        row.box.remove();
+        this._rows.delete(type);
+      }
+      types.forEach((type, i) => {
+        if (!this._rows.has(type)) this._rows.set(type, this._row(type));
+        const { box } = this._rows.get(type);
+        if (this._list.children[i] !== box) this._list.insertBefore(box, this._list.children[i] || null);
+      });
+    }
+    this._none.hidden = Boolean(types.length) || !calendars.some((id) => this._found[id]);
+    this._section.hidden = !types.length && this._none.hidden;
+    for (const [type, row] of this._rows) {
+      const mine = isObject(own[type]) ? own[type] : undefined;
+      const look = lookOf(hass, calendars, type, mine);
+      const fill = solid(look.rgb, Boolean(hass.themes?.darkMode));
+      row.icon.setAttribute("icon", look.icon);
+      row.icon.icon = look.icon;
+      row.look.style.background = css(fill.bg);
+      row.look.style.color = css(fill.fg);
+      row.name.textContent = look.name === type ? type : `${look.name} (${type})`;
+      row.reset.hidden = !own[type];
+      row.form.hass = hass;
+      row.form.data = { name: mine?.name ? String(mine.name) : "", icon: look.icon, color: look.rgb };
+    }
+  }
+
+  _build() {
+    const text = editorText(this._hass);
+    this.shadowRoot.innerHTML = `<style>${EDITOR_STYLE}</style><ha-form></ha-form><section hidden><h3>${esc(text.types)}</h3><p>${esc(text.types_help)}</p><p class="none" hidden>${esc(text.types_none)}</p><div class="list"></div></section>`;
+    const find = (selector) => this.shadowRoot.querySelector(selector);
+    this._form = find("ha-form");
+    this._section = find("section");
+    this._none = find(".none");
+    this._list = find(".list");
+    this._form.addEventListener("value-changed", (ev) => {
+      ev.stopPropagation();
+      this._change(ev.detail.value);
+    });
+  }
+
+  _row(type) {
+    const text = editorText(this._hass);
+    const box = document.createElement("details");
+    box.innerHTML = `<summary><div class="look"><ha-icon aria-hidden="true"></ha-icon></div><span></span><ha-icon class="arrow" icon="mdi:chevron-down" aria-hidden="true"></ha-icon></summary><div><ha-form></ha-form><button type="button">${esc(text.reset)}</button></div>`;
+    const row = { box, look: box.querySelector(".look"), icon: box.querySelector(".look ha-icon"), name: box.querySelector("span"), form: box.querySelector("ha-form"), reset: box.querySelector("button") };
+    row.form.schema = [
+      { name: "color", selector: { color_rgb: {} } },
+      { name: "icon", selector: { icon: {} } },
+      { name: "name", selector: { text: {} } },
+    ];
+    row.form.computeLabel = (field) => text[field.name];
+    row.form.addEventListener("value-changed", (ev) => {
+      ev.stopPropagation();
+      this._change(withType(this._config, type, ev.detail.value, lookOf(this._hass, calendarsOf(this._config), type)));
+    });
+    row.reset.addEventListener("click", () => {
+      this._change(withType(this._config, type, {}, lookOf(this._hass, calendarsOf(this._config), type)));
+      box.querySelector("summary").focus();
+    });
+    return row;
+  }
+
+  _change(config) {
+    this._config = config;
+    this._update();
+    this.dispatchEvent(new CustomEvent("config-changed", { bubbles: true, composed: true, detail: { config } }));
+  }
+
+  /** Calendars of other integrations do not name their waste types: read them from the next year. */
+  _load(calendars) {
+    const hass = this._hass;
+    const today = zonedNow(new Date(), zoneOf(hass)).key;
+    for (const id of calendars) {
+      if (this._found[id] !== undefined) continue;
+      this._found[id] = null;
+      loadEvents(hass, id, today, dayKey(dayNumber(today) + 366), hass.states[id].last_updated).then(
+        (events) => {
+          this._found[id] = [...new Set(toPickups(events, zoneOf(hass)).map((p) => p.type))];
+          this._update();
+        },
+        (err) => console.warn("ha-waste-collection-cards:", err),
+      );
+    }
+  }
+}
+
 class WasteCard extends HTMLElement {
   constructor() {
     super();
@@ -236,16 +435,22 @@ class WasteCard extends HTMLElement {
     });
   }
 
-  static getConfigForm() {
-    const hass = document.querySelector("home-assistant")?.hass;
-    const lang = String(hass?.locale?.language || hass?.language || "en").split("-")[0];
-    const text = EDITOR_TEXT[lang] || EDITOR_TEXT.en;
+  static async getConfigElement() {
+    await loadForm();
+    const editor = document.createElement("waste-collection-cards-editor");
+    editor.cardClass = this;
+    return editor;
+  }
+
+  /** The fields of the editor; `types` are the waste types to choose from. */
+  static getConfigForm(hass = document.querySelector("home-assistant")?.hass, types = knownTypes(hass)) {
+    const text = editorText(hass);
     return {
       schema: [
         { name: "entity", required: true, selector: { entity: { filter: [{ domain: "calendar", integration: "waste_collection_schedule" }, { domain: "calendar" }] } } },
         { name: "entities", selector: { entity: { multiple: true, filter: [{ domain: "calendar" }] } } },
         ...this.formFields(text),
-        { name: "hidden_types", selector: { select: { multiple: true, custom_value: true, mode: "dropdown", options: knownTypes(hass) } } },
+        { name: "hidden_types", selector: { select: { multiple: true, custom_value: true, mode: "dropdown", options: types } } },
         { name: "transparent", default: false, selector: { boolean: {} } },
       ],
       computeLabel: (field) => text[field.name] || field.name,
@@ -265,7 +470,7 @@ class WasteCard extends HTMLElement {
 
   setConfig(config) {
     if (!config || typeof config !== "object") throw new Error("Invalid configuration");
-    const calendars = [...new Set([config.entity, ...[].concat(config.entities ?? [])].filter(Boolean))];
+    const calendars = calendarsOf(config);
     if (calendars.some((id) => !/^calendar\.\w+$/.test(id))) throw new Error("`entity` and `entities` must be calendars");
     if (config.put_out_by && parseTime(config.put_out_by) === null) throw new Error("`put_out_by` must be a time such as \"6:00\"");
     if (config.done_entity && !/^input_datetime\.\w+$/.test(config.done_entity)) throw new Error("`done_entity` must be a date helper (input_datetime)");
@@ -320,10 +525,7 @@ class WasteCard extends HTMLElement {
   }
 
   get _zone() {
-    const hass = this._hass;
-    return hass.locale?.time_zone === "local"
-      ? Intl.DateTimeFormat().resolvedOptions().timeZone
-      : hass.config?.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return zoneOf(this._hass);
   }
 
   /** Called for every state change in Home Assistant: must stay cheap. */
@@ -462,12 +664,9 @@ class WasteCard extends HTMLElement {
   }
 
   _style(type) {
-    const shared = this._config.calendars.map((id) => this._hass.states?.[id]?.attributes?.waste_types?.[type]).find(Boolean) || {};
-    const own = this._config.types?.[type] || {};
-    const rgb = parseHex(own.color) || parseHex(shared.color) || FALLBACK;
-    const icon = [own.icon, shared.icon].find((i) => /^[\w-]+:[\w-]+$/.test(i || "")) || "mdi:trash-can";
+    const { name, icon, rgb } = lookOf(this._hass, this._config.calendars, type, this._config.types?.[type]);
     const dark = Boolean(this._hass.themes?.darkMode);
-    return { name: String(own.name || type), icon, rgb, solid: solid(rgb, dark), accent: accent(rgb, dark) };
+    return { name, icon, rgb, solid: solid(rgb, dark), accent: accent(rgb, dark) };
   }
 
   /** The calendar a type comes from. */
@@ -969,6 +1168,7 @@ const CARDS = [
   ["waste-line-card", WasteLineCard, "Waste Cards: One line", "The next collection in a single row, with a button for when the bins are out."],
 ];
 
+define("waste-collection-cards-editor", WasteCardEditor);
 window.customCards = window.customCards || [];
 for (const [type, cls, name, description] of CARDS) {
   define(type, cls);
