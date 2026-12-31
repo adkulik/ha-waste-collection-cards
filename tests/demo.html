@@ -54,9 +54,10 @@
   };
   window.setHass = (change) => { window.hass = { ...window.hass, ...change }; for (const el of document.querySelectorAll("[data-card]")) el.hass = window.hass; };
   window.show = (type, config = {}) => {
-    const el = document.createElement(`waste-${type}-card`);
+    const name = type === "street" ? "waste-collection-street-card" : `waste-${type}-card`;
+    const el = document.createElement(name);
     el.dataset.card = type;
-    el.setConfig({ type: `custom:waste-${type}-card`, entity: ID, ...config });
+    el.setConfig({ type: `custom:${name}`, entity: ID, ...config });
     el.hass = window.hass;
     document.body.append(el);
     return el;

@@ -5,7 +5,7 @@
  * Five dashboard cards that read a waste collection calendar, made for
  * mampfes/hacs_waste_collection_schedule. MIT License.
  */
-const CARD_VERSION = "1.0.0";
+const CARD_VERSION = "1.1.0";
 const DOCS = "https://github.com/adkulik/ha-waste-collection-cards";
 
 /* ------------------------------------------------------------------ texts */
@@ -852,7 +852,7 @@ class WasteLineCard extends WasteCard {
 /* ---------------------------------------------------------- registration */
 
 const CARDS = [
-  ["waste-street-card", WasteStreetCard, "Waste Cards: Street", "A street scene with the bins and the truck, and the next date of every waste type."],
+  ["waste-collection-street-card", WasteStreetCard, "Waste Cards: Street", "A street scene with the bins and the truck, and the next date of every waste type."],
   ["waste-bins-card", WasteBinsCard, "Waste Cards: Bins", "One bin per waste type that fills up as its collection day comes closer."],
   ["waste-month-card", WasteMonthCard, "Waste Cards: Month", "A month calendar with the collection days in the colors of the waste types."],
   ["waste-timeline-card", WasteTimelineCard, "Waste Cards: Timeline", "The coming weeks at a glance, one line per waste type."],

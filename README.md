@@ -18,7 +18,7 @@ Five Home Assistant dashboard cards for your waste collection calendar. They are
 
 | Card | Type | What it shows |
 | --- | --- | --- |
-| **Street** | `custom:waste-street-card` | A street scene that follows the calendar: the bins wait by the house, stand on the pavement the evening before, and the truck comes on the day. Below it the next date of every waste type. |
+| **Street** | `custom:waste-collection-street-card` | A street scene that follows the calendar: the bins wait by the house, stand on the pavement the evening before, and the truck comes on the day. Below it the next date of every waste type. |
 | **Bins** | `custom:waste-bins-card` | One bin per waste type that fills up as its day comes closer. Tap a bin for its next dates. |
 | **Month** | `custom:waste-month-card` | A month calendar with the collection days in the colors of the waste types. Past days stay empty, because the integration only knows the coming ones. |
 | **Timeline** | `custom:waste-timeline-card` | The coming weeks at a glance, one line per waste type. |
@@ -47,7 +47,7 @@ Names, icons and colors come from the integration, so what you set there is what
 Edit your dashboard, choose **Add card**, and search for **Waste Cards**. Every card has a visual editor. In YAML:
 
 ```yaml
-type: custom:waste-street-card
+type: custom:waste-collection-street-card
 entity: calendar.waste_collection
 ```
 
