@@ -119,4 +119,4 @@ These cards are free and will stay free. If you find them useful, you can suppor
 
 ## License
 
-MIT. The waste type icons are drawn by Home Assistant (Material Design Icons); the recycling symbol on the truck is from the same set (Apache 2.0). The pictures of the truck card are based on [ha-hulladeknaptar](https://github.com/tamasmarton/ha-hulladeknaptar) by Tamas Marton ([MIT](dist/pictures-license.txt), © 2026 Tamas Marton).
+MIT. The waste type icons are drawn by Home Assistant (Material Design Icons); the recycling symbol on the truck is from the same set (Apache 2.0). The pictures of the truck card are rendered from a model made for these cards, see `tools/truck`. The idea of a card with a rendered truck comes from [ha-hulladeknaptar](https://github.com/tamasmarton/ha-hulladeknaptar) by Tamas Marton.

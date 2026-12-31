@@ -4,12 +4,8 @@
  *
  * Six dashboard cards that read a waste collection calendar, made for
  * mampfes/hacs_waste_collection_schedule. MIT License.
- *
- * The pictures of the truck card are based on
- * https://github.com/tamasmarton/ha-hulladeknaptar
- * Copyright (c) 2026 Tamas Marton, MIT License.
  */
-const CARD_VERSION = "1.3.0";
+const CARD_VERSION = "1.4.0";
 const DOCS = "https://github.com/adkulik/ha-waste-collection-cards";
 
 /* ------------------------------------------------------------------ texts */
@@ -920,12 +916,12 @@ class WasteTruckCard extends WasteStreetCard {
 
   static css = `${WasteStreetCard.css}
     .photo { position: relative; aspect-ratio: 1400 / 784; max-width: 640px; margin: 0 auto -4px;
-      mask-image: linear-gradient(#000 84%, transparent), linear-gradient(90deg, transparent, #000 6%, #000 95%, transparent); mask-composite: intersect; }
+      mask-image: linear-gradient(#000 93%, transparent), linear-gradient(90deg, transparent, #000 5%, #000 97%, transparent); mask-composite: intersect; }
     .photo.failed { display: none; }
     .photo img { display: block; position: absolute; width: 100%; height: 100%; }
-    .photo > div { position: absolute; aspect-ratio: 300 / 210; container-type: inline-size; isolation: isolate; }
+    .photo > div { position: absolute; aspect-ratio: 240 / 235; container-type: inline-size; isolation: isolate; }
     .photo .tint { position: absolute; inset: 0; mix-blend-mode: multiply; mask-size: 100% 100%; }
-    .photo ha-icon { position: absolute; left: 62%; top: 60%; transform: translate(-50%, -50%) skewY(-7deg); --mdc-icon-size: 16cqw; display: flex; }
+    .photo ha-icon { position: absolute; left: 29%; top: 62%; transform: translate(-50%, -50%) skewY(14deg) scaleX(.85); --mdc-icon-size: 21cqw; display: flex; }
   `;
 
   setConfig(config) {
@@ -947,15 +943,15 @@ class WasteTruckCard extends WasteStreetCard {
     const isTree = (type) => this._style(type).icon === "mdi:pine-tree";
     const shown = [...types].sort((a, b) => isTree(a) - isTree(b)).slice(0, 4);
     // [left, top, width] on the 1400 x 784 picture, along the pavement
-    const places = [[668, 404, 312], [800, 390, 300], [917, 374, 290], [1024, 359, 280]];
+    const bins = [[417, 410, 246], [309, 385, 240], [206, 361, 234], [108, 338, 228]];
+    const trees = [[440, 367, 178], [331, 343, 173], [227, 320, 169], [129, 298, 165]];
     const things = shown.map((type, i) => {
-      const [x, y, w] = places[i];
-      const at = (left, top, width) => `left:${(left / 14).toFixed(2)}%;top:${(top / 7.84).toFixed(2)}%;width:${(width / 14).toFixed(2)}%`;
-      if (isTree(type)) return `<div style="${at(x + 26, y - 39, 280)};aspect-ratio:280/260"><img src="${picture(`tree-${mode}`)}" alt=""></div>`;
+      const at = ([left, top, width]) => `left:${(left / 14).toFixed(2)}%;top:${(top / 7.84).toFixed(2)}%;width:${(width / 14).toFixed(2)}%`;
+      if (isTree(type)) return `<div style="${at(trees[i])};aspect-ratio:165/265"><img src="${picture(`tree-${mode}`)}" alt=""></div>`;
       const style = this._style(type);
       const ink = luminance(style.rgb) > 0.3 ? INK : WHITE;
       const mask = `url('${picture("bin-mask")}')`;
-      return `<div style="${at(x, y, w)}"><img src="${picture(`bin-${mode}`)}" alt=""><div class="tint" style="background:${css(style.rgb)};mask-image:${mask}"></div><ha-icon icon="${style.icon}" style="color:${css(ink)};opacity:${mode === "night" ? 0.75 : 0.9}"></ha-icon></div>`;
+      return `<div style="${at(bins[i])}"><img src="${picture(`bin-${mode}`)}" alt=""><div class="tint" style="background:${css(style.rgb)};mask-image:${mask}"></div><ha-icon icon="${style.icon}" style="color:${css(ink)};opacity:${mode === "night" ? 0.75 : 0.9}"></ha-icon></div>`;
     });
     // The nearer bins stand in front of the farther ones.
     return `<div class="photo" aria-hidden="true"><img src="${picture(`truck-${mode}`)}" alt="">${things.reverse().join("")}</div>`;
