@@ -9,7 +9,7 @@
  * https://github.com/tamasmarton/ha-hulladeknaptar
  * Copyright (c) 2026 Tamas Marton, MIT License.
  */
-const CARD_VERSION = "1.2.0";
+const CARD_VERSION = "1.3.0";
 const DOCS = "https://github.com/adkulik/ha-waste-collection-cards";
 
 /* ------------------------------------------------------------------ texts */
@@ -34,8 +34,8 @@ const TEXT = {
 };
 
 const EDITOR_TEXT = {
-  en: { entity: "Waste collection calendar", entities: "Further calendars (optional)", put_out_by: "Has to be out by (optional)", scene_theme: "Follows the theme", title: "Title (empty = default)", days: "Days ahead", done_entity: "Date helper for the “Put out” button (optional)", put_out_from: "Remind the day before from", show_list: "Show the next date of every waste type", scene: "Picture", weeks: "Weeks shown", scene_auto: "Follows the sun", scene_day: "Always day", scene_night: "Always night", done_help: "Create it under Settings → Devices & services → Helpers → Date and/or time → Date. Without it the button is not shown." },
-  hu: { entity: "Hulladéknaptár", entities: "További naptárak (nem kötelező)", put_out_by: "Eddig legyen kint (nem kötelező)", scene_theme: "A témához igazodik", title: "Cím (üresen: alapértelmezett)", days: "Ennyi napra előre", done_entity: "Dátum segéd a „Kitettem” gombhoz (nem kötelező)", put_out_from: "Emlékeztetés előző nap ettől", show_list: "Minden hulladékfajta következő napja", scene: "Kép", weeks: "Megjelenített hetek", scene_auto: "A nap állását követi", scene_day: "Mindig nappal", scene_night: "Mindig éjszaka", done_help: "Itt hozd létre: Beállítások → Eszközök és szolgáltatások → Segédek → Dátum és/vagy idő → Dátum. Enélkül a gomb nem jelenik meg." },
+  en: { entity: "Waste collection calendar", entities: "Further calendars (optional)", hidden_types: "Waste types to leave out (optional)", transparent: "Transparent background", put_out_by: "Has to be out by (optional)", scene_theme: "Follows the theme", title: "Title (empty = default)", days: "Days ahead", done_entity: "Date helper for the “Put out” button (optional)", put_out_from: "Remind the day before from", show_list: "Show the next date of every waste type", scene: "Picture", weeks: "Weeks shown", scene_auto: "Follows the sun", scene_day: "Always day", scene_night: "Always night", done_help: "Create it under Settings → Devices & services → Helpers → Date and/or time → Date. Without it the button is not shown." },
+  hu: { entity: "Hulladéknaptár", entities: "További naptárak (nem kötelező)", hidden_types: "Kihagyott hulladékfajták (nem kötelező)", transparent: "Átlátszó háttér", put_out_by: "Eddig legyen kint (nem kötelező)", scene_theme: "A témához igazodik", title: "Cím (üresen: alapértelmezett)", days: "Ennyi napra előre", done_entity: "Dátum segéd a „Kitettem” gombhoz (nem kötelező)", put_out_from: "Emlékeztetés előző nap ettől", show_list: "Minden hulladékfajta következő napja", scene: "Kép", weeks: "Megjelenített hetek", scene_auto: "A nap állását követi", scene_day: "Mindig nappal", scene_night: "Mindig éjszaka", done_help: "Itt hozd létre: Beállítások → Eszközök és szolgáltatások → Segédek → Dátum és/vagy idő → Dátum. Enélkül a gomb nem jelenik meg." },
 };
 
 /* ---------------------------------------------------------------- helpers */
@@ -186,6 +186,7 @@ function loadEvents(hass, entity, start, end, version) {
 const STYLE = `
   :host { display: block; }
   ha-card { height: 100%; box-sizing: border-box; overflow: hidden; container: card / inline-size; color: var(--primary-text-color); }
+  ha-card.clear { background: none !important; border-color: transparent !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   .pad { padding: 16px; }
   .muted { color: var(--secondary-text-color); }
   .title { font-size: 20px; line-height: 28px; font-weight: 500; }
@@ -222,6 +223,10 @@ function binSvg(color, level, open) {
   return `<svg viewBox="0 -16 120 178" aria-hidden="true"><g fill="#3a4148"><circle cx="38" cy="148" r="9"/><circle cx="82" cy="148" r="9"/></g>${bag}${fill}<circle cx="60" cy="88" r="23" fill="#fff"/><g fill="${c}"${open ? ' transform="rotate(-16 10 32)"' : ""}><path d="M8 32l3-11a7 7 0 0 1 7-5h84a7 7 0 0 1 7 5l3 11z"/><path d="M46 16v-6h28v6z"/></g></svg>`;
 }
 
+/** The names of the waste types in the calendars of the integration, for the editor. */
+const knownTypes = (hass) =>
+  [...new Set(Object.values(hass?.states || {}).flatMap((state) => Object.keys(state?.attributes?.waste_types || {})))].sort((a, b) => a.localeCompare(b));
+
 class WasteCard extends HTMLElement {
   constructor() {
     super();
@@ -244,6 +249,8 @@ class WasteCard extends HTMLElement {
         { name: "entity", required: true, selector: { entity: { filter: [{ domain: "calendar", integration: "waste_collection_schedule" }, { domain: "calendar" }] } } },
         { name: "entities", selector: { entity: { multiple: true, filter: [{ domain: "calendar" }] } } },
         ...this.formFields(text),
+        { name: "hidden_types", selector: { select: { multiple: true, custom_value: true, mode: "dropdown", options: knownTypes(hass) } } },
+        { name: "transparent", default: false, selector: { boolean: {} } },
       ],
       computeLabel: (field) => text[field.name] || field.name,
       computeHelper: (field) => (field.name === "done_entity" ? text.done_help : undefined),
@@ -274,6 +281,7 @@ class WasteCard extends HTMLElement {
     this._config = {
       ...config,
       calendars,
+      hidden: new Set([].concat(config.hidden_types ?? []).map((type) => String(type).trim())),
       days: number(config.days, 120, 1, 366),
       weeks: number(config.weeks, 4, 2, 8),
       put_out_from: number(config.put_out_from, 12, 0, 23),
@@ -366,7 +374,7 @@ class WasteCard extends HTMLElement {
       this._failedAt = Date.now();
     });
     const known = this._config.calendars.filter((id) => this._events[id]);
-    if (known.length) this._pickups = toPickups(known.flatMap((id) => this._events[id] || []), this._zone);
+    if (known.length) this._pickups = toPickups(known.flatMap((id) => this._events[id] || []), this._zone).filter((p) => !this._config.hidden.has(p.type));
     this._loading = false;
     this._render();
   }
@@ -531,7 +539,7 @@ class WasteCard extends HTMLElement {
     const gaps = this._gaps();
     const active = this.shadowRoot.activeElement;
     const { act, arg } = active?.dataset || {};
-    this.shadowRoot.innerHTML = `<style>${STYLE}${this.constructor.css || ""}</style><ha-card>${content}${gaps}</ha-card>`;
+    this.shadowRoot.innerHTML = `<style>${STYLE}${this.constructor.css || ""}</style><ha-card${this._config.transparent === true ? ' class="clear"' : ""}>${content}${gaps}</ha-card>`;
     if (act) [...this.shadowRoot.querySelectorAll("[data-act]")].find((el) => el.dataset.act === act && el.dataset.arg === arg)?.focus();
   }
 }
