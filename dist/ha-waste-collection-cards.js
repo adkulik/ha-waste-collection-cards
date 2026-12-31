@@ -1,0 +1,876 @@
+/**
+ * Waste Collection Cards for Home Assistant
+ * https://github.com/adkulik/ha-waste-collection-cards
+ *
+ * Five dashboard cards that read a waste collection calendar, made for
+ * mampfes/hacs_waste_collection_schedule. MIT License.
+ */
+const CARD_VERSION = "1.0.0";
+const DOCS = "https://github.com/adkulik/ha-waste-collection-cards";
+
+/* ------------------------------------------------------------------ texts */
+
+// Dates, day counts and lists come from Intl; only these need translating.
+const TEXT = {
+  en: { tonight: "Put it out tonight", put: "Put out", out: "It's out", then: "then {d}", none: "No collection on this day", empty: "No upcoming collections", error: "The calendar could not be loaded", retry: "Retry", pick: "Choose a calendar in the card's settings", missing: "Calendar not found: {d}", bins: "Bins", prev: "Previous month", next: "Next month" },
+  hu: { tonight: "Tedd ki ma este", put: "Kitettem", out: "Kint van", then: "utána {d}", none: "Ezen a napon nincs szállítás", empty: "Nincs közelgő szállítás", error: "A naptárat nem sikerült betölteni", retry: "Újra", pick: "Válassz naptárat a kártya beállításainál", missing: "Nincs ilyen naptár: {d}", bins: "Kukák", prev: "Előző hónap", next: "Következő hónap" },
+  de: { tonight: "Heute Abend rausstellen", put: "Rausgestellt", out: "Steht draußen", then: "danach {d}", none: "Keine Abholung an diesem Tag", empty: "Keine anstehenden Abholungen", error: "Der Kalender konnte nicht geladen werden", retry: "Erneut versuchen", pick: "Wähle in den Karteneinstellungen einen Kalender", missing: "Kalender nicht gefunden: {d}", bins: "Tonnen", prev: "Vorheriger Monat", next: "Nächster Monat" },
+  fr: { tonight: "À sortir ce soir", put: "Sorti", out: "C'est dehors", then: "puis {d}", none: "Pas de collecte ce jour-là", empty: "Aucune collecte à venir", error: "Impossible de charger le calendrier", retry: "Réessayer", pick: "Choisissez un calendrier dans les réglages de la carte", missing: "Calendrier introuvable : {d}", bins: "Poubelles", prev: "Mois précédent", next: "Mois suivant" },
+  it: { tonight: "Da esporre stasera", put: "Esposto", out: "È fuori", then: "poi {d}", none: "Nessuna raccolta in questo giorno", empty: "Nessuna raccolta in arrivo", error: "Impossibile caricare il calendario", retry: "Riprova", pick: "Scegli un calendario nelle impostazioni della scheda", missing: "Calendario non trovato: {d}", bins: "Bidoni", prev: "Mese precedente", next: "Mese successivo" },
+  nl: { tonight: "Zet vanavond buiten", put: "Buitengezet", out: "Staat buiten", then: "daarna {d}", none: "Geen inzameling op deze dag", empty: "Geen komende inzamelingen", error: "De agenda kon niet worden geladen", retry: "Opnieuw", pick: "Kies een agenda in de kaartinstellingen", missing: "Agenda niet gevonden: {d}", bins: "Containers", prev: "Vorige maand", next: "Volgende maand" },
+  es: { tonight: "Sácalo esta noche", put: "Ya lo saqué", out: "Está fuera", then: "después {d}", none: "No hay recogida este día", empty: "No hay recogidas próximas", error: "No se pudo cargar el calendario", retry: "Reintentar", pick: "Elige un calendario en los ajustes de la tarjeta", missing: "Calendario no encontrado: {d}", bins: "Cubos", prev: "Mes anterior", next: "Mes siguiente" },
+  pl: { tonight: "Wystaw dziś wieczorem", put: "Wystawione", out: "Stoi na zewnątrz", then: "potem {d}", none: "Tego dnia nie ma odbioru", empty: "Brak nadchodzących odbiorów", error: "Nie udało się wczytać kalendarza", retry: "Ponów", pick: "Wybierz kalendarz w ustawieniach karty", missing: "Nie znaleziono kalendarza: {d}", bins: "Pojemniki", prev: "Poprzedni miesiąc", next: "Następny miesiąc" },
+  sk: { tonight: "Vylož dnes večer", put: "Vyložené", out: "Je vonku", then: "potom {d}", none: "V tento deň nie je odvoz", empty: "Žiadne nadchádzajúce odvozy", error: "Kalendár sa nepodarilo načítať", retry: "Skúsiť znova", pick: "Vyber kalendár v nastaveniach karty", missing: "Kalendár sa nenašiel: {d}", bins: "Nádoby", prev: "Predchádzajúci mesiac", next: "Nasledujúci mesiac" },
+  sl: { tonight: "Postavi ven nocoj", put: "Postavljeno", out: "Je zunaj", then: "nato {d}", none: "Na ta dan ni odvoza", empty: "Ni prihajajočih odvozov", error: "Koledarja ni bilo mogoče naložiti", retry: "Poskusi znova", pick: "Izberi koledar v nastavitvah kartice", missing: "Koledarja ni mogoče najti: {d}", bins: "Zabojniki", prev: "Prejšnji mesec", next: "Naslednji mesec" },
+  hr: { tonight: "Iznesi večeras", put: "Izneseno", out: "Vani je", then: "zatim {d}", none: "Tog dana nema odvoza", empty: "Nema nadolazećih odvoza", error: "Kalendar nije moguće učitati", retry: "Pokušaj ponovno", pick: "Odaberi kalendar u postavkama kartice", missing: "Kalendar nije pronađen: {d}", bins: "Kante", prev: "Prethodni mjesec", next: "Sljedeći mjesec" },
+  da: { tonight: "Stil den ud i aften", put: "Stillet ud", out: "Står ude", then: "derefter {d}", none: "Ingen afhentning denne dag", empty: "Ingen kommende afhentninger", error: "Kalenderen kunne ikke indlæses", retry: "Prøv igen", pick: "Vælg en kalender i kortets indstillinger", missing: "Kalenderen blev ikke fundet: {d}", bins: "Spande", prev: "Forrige måned", next: "Næste måned" },
+  sv: { tonight: "Ställ ut i kväll", put: "Utställd", out: "Står ute", then: "sedan {d}", none: "Ingen hämtning den här dagen", empty: "Inga kommande hämtningar", error: "Kalendern kunde inte läsas in", retry: "Försök igen", pick: "Välj en kalender i kortets inställningar", missing: "Kalendern hittades inte: {d}", bins: "Kärl", prev: "Föregående månad", next: "Nästa månad" },
+  nb: { tonight: "Sett den ut i kveld", put: "Satt ut", out: "Står ute", then: "deretter {d}", none: "Ingen henting denne dagen", empty: "Ingen kommende hentinger", error: "Kalenderen kunne ikke lastes inn", retry: "Prøv igjen", pick: "Velg en kalender i kortets innstillinger", missing: "Fant ikke kalenderen: {d}", bins: "Dunker", prev: "Forrige måned", next: "Neste måned" },
+  fi: { tonight: "Vie ulos tänä iltana", put: "Viety ulos", out: "On ulkona", then: "sitten {d}", none: "Ei noutoa tänä päivänä", empty: "Ei tulevia noutoja", error: "Kalenteria ei voitu ladata", retry: "Yritä uudelleen", pick: "Valitse kalenteri kortin asetuksissa", missing: "Kalenteria ei löydy: {d}", bins: "Astiat", prev: "Edellinen kuukausi", next: "Seuraava kuukausi" },
+};
+
+const EDITOR_TEXT = {
+  en: { entity: "Waste collection calendar", title: "Title (empty = default)", days: "Days ahead", done_entity: "Date helper for the “Put out” button (optional)", put_out_from: "Remind the day before from", show_list: "Show the next date of every waste type", scene: "Picture", weeks: "Weeks shown", scene_auto: "Follows the sun", scene_day: "Always day", scene_night: "Always night", done_help: "Create it under Settings → Devices & services → Helpers → Date and/or time → Date. Without it the button is not shown." },
+  hu: { entity: "Hulladéknaptár", title: "Cím (üresen: alapértelmezett)", days: "Ennyi napra előre", done_entity: "Dátum segéd a „Kitettem” gombhoz (nem kötelező)", put_out_from: "Emlékeztetés előző nap ettől", show_list: "Minden hulladékfajta következő napja", scene: "Kép", weeks: "Megjelenített hetek", scene_auto: "A nap állását követi", scene_day: "Mindig nappal", scene_night: "Mindig éjszaka", done_help: "Itt hozd létre: Beállítások → Eszközök és szolgáltatások → Segédek → Dátum és/vagy idő → Dátum. Enélkül a gomb nem jelenik meg." },
+};
+
+/* ---------------------------------------------------------------- helpers */
+
+const esc = (value) =>
+  String(value ?? "").replace(/[&<>"'`]/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const DAY_MS = 86400000;
+
+/** "YYYY-MM-DD" <-> whole day number; never goes through a local time zone. */
+export const dayNumber = (key) => Date.parse(`${key}T00:00:00Z`) / DAY_MS;
+export const dayKey = (number) => new Date(number * DAY_MS).toISOString().slice(0, 10);
+
+/** The date and hour in `zone` at the moment `now`. */
+export function zonedNow(now, zone) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit",
+    }).formatToParts(now).map((p) => [p.type, p.value]),
+  );
+  return { key: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
+}
+
+/** Calendar API events -> sorted, unique [{date, type}]. */
+export function toPickups(events, zone) {
+  const seen = new Set();
+  const result = [];
+  for (const event of Array.isArray(events) ? events : []) {
+    const type = typeof event?.summary === "string" ? event.summary.trim() : "";
+    let date = event?.start?.date;
+    if (!date && event?.start?.dateTime) {
+      const at = new Date(event.start.dateTime);
+      if (!Number.isNaN(at.getTime())) date = zonedNow(at, zone).key;
+    }
+    if (!type || !/^\d{4}-\d{2}-\d{2}$/.test(date || "")) continue;
+    const id = `${date}|${type}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    result.push({ date, type });
+  }
+  return result.sort((a, b) => a.date.localeCompare(b.date) || a.type.localeCompare(b.type));
+}
+
+/** Pickups grouped by date: [{date, types: []}]. */
+export function byDate(pickups) {
+  const days = new Map();
+  for (const { date, type } of pickups) {
+    if (!days.has(date)) days.set(date, { date, types: [] });
+    days.get(date).types.push(type);
+  }
+  return [...days.values()];
+}
+
+/** Pickups grouped by type, in the order of their next date. */
+export function byType(pickups) {
+  const types = new Map();
+  for (const { date, type } of pickups) {
+    if (!types.has(type)) types.set(type, { type, dates: [] });
+    types.get(type).dates.push(date);
+  }
+  return [...types.values()];
+}
+
+/** The collection date the bins have to go out for right now, if any. */
+export function dueDate(dates, now, from) {
+  if (now.hour < 12 && dates.includes(now.key)) return now.key;
+  const tomorrow = dayKey(dayNumber(now.key) + 1);
+  return now.hour >= from && dates.includes(tomorrow) ? tomorrow : undefined;
+}
+
+const luminance = ([r, g, b]) => {
+  const [x, y, z] = [r, g, b].map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * x + 0.7152 * y + 0.0722 * z;
+};
+export const contrast = (a, b) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+const mix = (a, b, share) => a.map((v, i) => Math.round(v + (b[i] - v) * share));
+const css = (rgb) => `rgb(${rgb.join(",")})`;
+const WHITE = [255, 255, 255];
+const BLACK = [0, 0, 0];
+const INK = [28, 31, 35];
+const FALLBACK = [107, 107, 107];
+
+export function parseHex(value) {
+  const match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(value ?? "").trim());
+  if (!match) return null;
+  const hex = match[1].length === 3 ? [...match[1]].map((c) => c + c).join("") : match[1];
+  return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+}
+
+/** A fill of the waste colour that stands out from the card, with text that is readable on it. */
+export function solid(rgb, dark = false) {
+  let bg = rgb;
+  for (let i = 0; i < 20 && contrast(bg, dark ? INK : WHITE) < 1.35; i++) bg = mix(bg, dark ? WHITE : BLACK, 0.05);
+  if (luminance(bg) > 0.35) return { bg, fg: INK };
+  while (contrast(bg, WHITE) < 4.5) bg = mix(bg, BLACK, 0.06);
+  return { bg, fg: WHITE };
+}
+
+/** The waste colour, moved towards black or white until it shows on the card. */
+export function accent(rgb, dark) {
+  const ground = dark ? INK : WHITE;
+  let color = rgb;
+  for (let i = 0; i < 40 && contrast(color, ground) < (dark ? 4.5 : 3); i++) {
+    color = mix(color, dark ? WHITE : BLACK, 0.08);
+  }
+  return color;
+}
+
+/** "Vegyes hulladék" -> "Vegyes" where there is little room. */
+export function shortName(name) {
+  const short = name.replace(/\s*hulladék$/i, "").trim();
+  return short.length > 2 ? short : name;
+}
+
+/* ------------------------------------------------------------------- data */
+
+const cache = new Map();
+const CACHE_MS = 5 * 60 * 1000;
+
+/** One request per calendar and range, shared by every card on the dashboard. */
+function loadEvents(hass, entity, start, end, version) {
+  const key = `${entity}|${start}|${end}|${version}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.promise;
+  for (const [k, v] of cache) if (Date.now() - v.at >= CACHE_MS) cache.delete(k);
+  const query = `start=${encodeURIComponent(`${start}T00:00:00`)}&end=${encodeURIComponent(`${end}T00:00:00`)}`;
+  const promise = hass.callApi("GET", `calendars/${entity}?${query}`);
+  cache.set(key, { at: Date.now(), promise });
+  promise.catch(() => cache.delete(key));
+  return promise;
+}
+
+/* ------------------------------------------------------------------ shared */
+
+const STYLE = `
+  :host { display: block; }
+  ha-card { height: 100%; box-sizing: border-box; overflow: hidden; container: card / inline-size; color: var(--primary-text-color); }
+  .pad { padding: 16px; }
+  .muted { color: var(--secondary-text-color); }
+  .title { font-size: 20px; line-height: 28px; font-weight: 500; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; }
+  button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  .action { min-height: 44px; padding: 0 16px; border-radius: 22px; font-size: 15px; font-weight: 500; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; background: var(--primary-color); color: var(--text-primary-color, #fff); --mdc-icon-size: 20px; }
+  .action.done { background: none; color: inherit; box-shadow: inset 0 0 0 1px var(--divider-color); }
+  .message { padding: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+  .bin { position: relative; container-type: inline-size; }
+  .bin svg { display: block; width: 100%; }
+  .bin ha-icon { position: absolute; left: 50%; top: 58.4%; transform: translate(-50%, -50%); --mdc-icon-size: 29cqw; display: flex; }
+  .rows { display: flex; flex-direction: column; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--divider-color); font-size: 15px; line-height: 24px; }
+  .row .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .row .date { font-size: 14px; }
+  .row .count { min-width: 52px; text-align: right; font-size: 14px; font-weight: 500; }
+  @container card (max-width: 300px) { .row .date { display: none; } }
+`;
+
+const define = (tag, cls) => {
+  if (!customElements.get(tag)) customElements.define(tag, cls);
+};
+
+/** The look of a bin: 120 x 178 units, `level` 0..1, open on the collection day. */
+function binSvg(color, level, open) {
+  const body = "M16 34h88l-9 104a10 10 0 0 1-10 9H35a10 10 0 0 1-10-9z";
+  const c = css(color);
+  const y = Math.round(34 + 113 * (1 - level));
+  const fill = open || level >= 1
+    ? `<path d="${body}" fill="${c}"/>`
+    : `<path d="${body}" fill="var(--wcc-ground, var(--card-background-color, #fff))"/><path d="${body}" fill="${c}" opacity=".24"/><clipPath id="b"><path d="${body}"/></clipPath><path d="M0 ${y}q15-6 30 0t30 0 30 0 30 0V150H0z" fill="${c}" clip-path="url(#b)"/>`;
+  const bag = open ? '<path d="M34 36q-3-20 14-20 6-9 14 0 5-7 13-1 13 1 11 21z" fill="#3b4147"/><path d="M55 15l5-7 6 7z" fill="#3b4147"/>' : "";
+  return `<svg viewBox="0 -16 120 178" aria-hidden="true"><g fill="#3a4148"><circle cx="38" cy="148" r="9"/><circle cx="82" cy="148" r="9"/></g>${bag}${fill}<circle cx="60" cy="88" r="23" fill="#fff"/><g fill="${c}"${open ? ' transform="rotate(-16 10 32)"' : ""}><path d="M8 32l3-11a7 7 0 0 1 7-5h84a7 7 0 0 1 7 5l3 11z"/><path d="M46 16v-6h28v6z"/></g></svg>`;
+}
+
+class WasteCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._pickups = null;
+    this._error = false;
+    this._token = 0;
+    this.shadowRoot.addEventListener("click", (ev) => {
+      const target = ev.target.closest?.("[data-act]");
+      if (target) this._act(target.dataset.act, target.dataset.arg);
+    });
+  }
+
+  static getConfigForm() {
+    const hass = document.querySelector("home-assistant")?.hass;
+    const lang = String(hass?.locale?.language || hass?.language || "en").split("-")[0];
+    const text = EDITOR_TEXT[lang] || EDITOR_TEXT.en;
+    return {
+      schema: [
+        { name: "entity", required: true, selector: { entity: { filter: [{ domain: "calendar", integration: "waste_collection_schedule" }, { domain: "calendar" }] } } },
+        ...this.formFields(text),
+      ],
+      computeLabel: (field) => text[field.name] || field.name,
+      computeHelper: (field) => (field.name === "done_entity" ? text.done_help : undefined),
+    };
+  }
+
+  static formFields() {
+    return [];
+  }
+
+  static getStubConfig(hass) {
+    const calendars = Object.keys(hass?.states || {}).filter((id) => id.startsWith("calendar."));
+    const own = calendars.filter((id) => hass.states[id].attributes.waste_types);
+    return { entity: own[0] || calendars[0] || "" };
+  }
+
+  setConfig(config) {
+    if (!config || typeof config !== "object") throw new Error("Invalid configuration");
+    if (config.entity && !/^calendar\.\w+$/.test(config.entity)) throw new Error("`entity` must be a calendar");
+    if (config.done_entity && !/^input_datetime\.\w+$/.test(config.done_entity)) throw new Error("`done_entity` must be a date helper (input_datetime)");
+    if (config.types && (typeof config.types !== "object" || Array.isArray(config.types))) throw new Error("`types` must map waste types to a name, icon or color");
+    const number = (value, fallback, min, max) => {
+      const n = Number(value ?? fallback);
+      return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : fallback;
+    };
+    this._config = {
+      ...config,
+      days: number(config.days, 120, 1, 366),
+      weeks: number(config.weeks, 4, 2, 8),
+      put_out_from: number(config.put_out_from, 12, 0, 23),
+    };
+    this._pickups = null;
+    this._loaded = undefined;
+    this._error = false;
+    this._update();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._update();
+  }
+
+  connectedCallback() {
+    this._timer = setInterval(() => this._update(), 60000);
+    this._update();
+  }
+
+  disconnectedCallback() {
+    clearInterval(this._timer);
+  }
+
+  getCardSize() {
+    return 5;
+  }
+
+  /* ---- state */
+
+  get _lang() {
+    return this._hass?.locale?.language || this._hass?.language || "en";
+  }
+
+  _t(key, d) {
+    const lang = this._lang.toLowerCase();
+    const table = TEXT[lang.split("-")[0]] || (/^(no|nn)\b/.test(lang) ? TEXT.nb : TEXT.en);
+    return table[key].replace("{d}", d ?? "");
+  }
+
+  get _zone() {
+    const hass = this._hass;
+    return hass.locale?.time_zone === "local"
+      ? Intl.DateTimeFormat().resolvedOptions().timeZone
+      : hass.config?.time_zone || Intl.DateTimeFormat().resolvedOptions().timeZone;
+  }
+
+  /** Called for every state change in Home Assistant: must stay cheap. */
+  _update() {
+    if (!this._hass || !this._config || !this.isConnected) return;
+    const hass = this._hass;
+    this._now = zonedNow(new Date(), this._zone);
+    const state = hass.states?.[this._config.entity];
+    const wanted = state && `${this._config.entity}|${this._now.key}|${state.last_updated}|${this._range()}|${Math.floor(Date.now() / 1800000)}`;
+    const again = this._error && !this._loading && Date.now() - this._failedAt >= 55000;
+    if (wanted && (wanted !== this._loaded || again)) {
+      this._loaded = wanted;
+      this._load(state.last_updated);
+    }
+    const seen = [state, hass.states?.[this._config.done_entity], hass.states?.["sun.sun"]?.state, this._lang, hass.themes?.darkMode, this._now.key, this._now.hour];
+    if (!this._seen || seen.some((value, i) => value !== this._seen[i])) {
+      this._seen = seen;
+      this._render();
+    }
+  }
+
+  /** The days to load, as "first|end" (end excluded). */
+  _range() {
+    return `${this._now.key}|${dayKey(dayNumber(this._now.key) + this._config.days + 1)}`;
+  }
+
+  async _load(version) {
+    const token = ++this._token;
+    this._loading = true;
+    const [start, end] = this._range().split("|");
+    try {
+      const events = await loadEvents(this._hass, this._config.entity, start, end, version);
+      if (token !== this._token) return;
+      this._pickups = toPickups(events, this._zone);
+      this._error = false;
+    } catch (err) {
+      if (token !== this._token) return;
+      console.warn("ha-waste-collection-cards:", err);
+      this._error = true;
+      // The next minute's update tries again.
+      this._failedAt = Date.now();
+    }
+    this._loading = false;
+    this._render();
+  }
+
+  /** Collections from today on. */
+  get _upcoming() {
+    return (this._pickups || []).filter((p) => p.date >= this._now.key);
+  }
+
+  /**
+   * The collection to put first, and what to do about it now. Today's until noon;
+   * from `put_out_from` tomorrow's, also when there was one today.
+   */
+  _lead() {
+    const groups = byDate(this._upcoming);
+    const due = dueDate(groups.map((g) => g.date), this._now, this._config.put_out_from);
+    const next = groups.find((g) => g.date === due) || groups[0];
+    if (!due) return { next, duty: null };
+    const helper = this._hass.states?.[this._config.done_entity];
+    const usable = Boolean(helper?.attributes?.has_date) && helper.state !== "unavailable";
+    return { next, duty: { date: due, evening: due !== this._now.key, button: usable, done: usable && helper.state.slice(0, 10) === due } };
+  }
+
+  _act(act, arg) {
+    if (act === "retry") {
+      this._loaded = undefined;
+      this._error = false;
+      this._render();
+      this._update();
+    } else if (act === "more") {
+      this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId: this._config.entity } }));
+    } else if (act === "out") {
+      this._setOut(arg);
+    }
+  }
+
+  /** The helper holds the collection date the bins are out for, so it never needs a reset. */
+  async _setOut(date) {
+    const id = this._config.done_entity;
+    const helper = this._hass.states?.[id];
+    if (!helper) return;
+    const value = helper.state.slice(0, 10) === date ? "1970-01-01" : date;
+    const data = helper.attributes.has_time ? { datetime: `${value} 00:00:00` } : { date: value };
+    try {
+      await this._hass.callService("input_datetime", "set_datetime", { entity_id: id, ...data });
+    } catch (err) {
+      console.warn("ha-waste-collection-cards:", err);
+    }
+  }
+
+  /* ---- formatting */
+
+  _until(date) {
+    return dayNumber(date) - dayNumber(this._now.key);
+  }
+
+  _date(date, options) {
+    return new Intl.DateTimeFormat(this._lang, { timeZone: "UTC", ...options }).format(new Date(`${date}T00:00:00Z`));
+  }
+
+  _short(date) {
+    return this._date(date, { month: "short", day: "numeric" });
+  }
+
+  _long(date) {
+    return this._date(date, { month: "long", day: "numeric", weekday: "long" });
+  }
+
+  _relative(date) {
+    const text = new Intl.RelativeTimeFormat(this._lang, { numeric: "auto" }).format(this._until(date), "day");
+    return text.charAt(0).toLocaleUpperCase(this._lang) + text.slice(1);
+  }
+
+  /** "Today", "Tomorrow", else "7 days". */
+  _count(date) {
+    const days = this._until(date);
+    return days <= 1 ? this._relative(date) : new Intl.NumberFormat(this._lang, { style: "unit", unit: "day", unitDisplay: "long" }).format(days);
+  }
+
+  _style(type) {
+    const shared = this._hass.states?.[this._config.entity]?.attributes?.waste_types?.[type] || {};
+    const own = this._config.types?.[type] || {};
+    const rgb = parseHex(own.color) || parseHex(shared.color) || FALLBACK;
+    const icon = [own.icon, shared.icon].find((i) => /^[\w-]+:[\w-]+$/.test(i || "")) || "mdi:trash-can";
+    const dark = Boolean(this._hass.themes?.darkMode);
+    return { name: String(own.name || type), icon, rgb, solid: solid(rgb, dark), accent: accent(rgb, dark) };
+  }
+
+  _names(types, short = false) {
+    const names = types.map((type) => this._style(type).name).map((n) => (short ? shortName(n) : n));
+    const lower = this._lang.startsWith("hu") ? names.map((n, i) => (i && /^\p{Lu}\p{Ll}+( \p{Ll}|$)/u.test(n) ? n.charAt(0).toLocaleLowerCase("hu") + n.slice(1) : n)) : names;
+    return new Intl.ListFormat(this._lang, { type: "conjunction" }).format(lower);
+  }
+
+  /* ---- building blocks */
+
+  _icon(type, size = 24) {
+    const style = this._style(type);
+    return `<ha-icon icon="${style.icon}" style="color:${css(style.accent)};--mdc-icon-size:${size}px" aria-hidden="true"></ha-icon>`;
+  }
+
+  _bin(type, level, open) {
+    const style = this._style(type);
+    const color = style.solid.bg;
+    return `<div class="bin">${binSvg(color, level, open)}<ha-icon icon="${style.icon}" style="color:${css(accent(style.rgb, false))}" aria-hidden="true"></ha-icon></div>`;
+  }
+
+  _button(duty) {
+    if (!duty?.button) return "";
+    return `<button class="action${duty.done ? " done" : ""}" data-act="out" data-arg="${duty.date}" aria-pressed="${duty.done}">${duty.done ? '<ha-icon icon="mdi:check" aria-hidden="true"></ha-icon>' : ""}${esc(this._t(duty.done ? "out" : "put"))}</button>`;
+  }
+
+  _heading(fallback) {
+    const title = this._config.title || fallback;
+    return title ? `<div class="title">${esc(title)}</div>` : "";
+  }
+
+  _retry() {
+    return `<button class="action" data-act="retry">${esc(this._t("retry"))}</button>`;
+  }
+
+  /** The text to show instead of the card's content, or null. */
+  _message() {
+    const { entity } = this._config;
+    if (!entity) return this._t("pick");
+    if (!this._hass.states?.[entity]) return this._t("missing", entity);
+    if (this._pickups) return this._upcoming.length || this.constructor.showsEmpty ? null : this._t("empty");
+    return this._error ? this._t("error") : "";
+  }
+
+  _render() {
+    if (!this._hass || !this._config || !this._now) return;
+    const message = this._message();
+    const retry = this._error && !this._pickups ? this._retry() : "";
+    const content = message === null ? this.content() : `<div class="message"><span>${esc(message)}</span>${retry}</div>`;
+    const active = this.shadowRoot.activeElement;
+    const { act, arg } = active?.dataset || {};
+    this.shadowRoot.innerHTML = `<style>${STYLE}${this.constructor.css || ""}</style><ha-card>${content}</ha-card>`;
+    if (act) [...this.shadowRoot.querySelectorAll("[data-act]")].find((el) => el.dataset.act === act && el.dataset.arg === arg)?.focus();
+  }
+}
+
+const TITLE_FIELD = { name: "title", selector: { text: {} } };
+const DAYS_FIELD = { name: "days", default: 120, selector: { number: { min: 7, max: 366, mode: "box" } } };
+const DUTY_FIELDS = [
+  { name: "done_entity", selector: { entity: { domain: "input_datetime" } } },
+  { name: "put_out_from", default: 12, selector: { number: { min: 0, max: 23, mode: "box", unit_of_measurement: "h" } } },
+];
+
+/* ------------------------------------------------------------ 1. street */
+
+class WasteStreetCard extends WasteCard {
+  static formFields(text) {
+    const option = (value) => ({ value, label: text[`scene_${value}`] });
+    return [
+      { name: "scene", default: "auto", selector: { select: { mode: "dropdown", options: ["auto", "day", "night"].map(option) } } },
+      { name: "show_list", default: true, selector: { boolean: {} } },
+      ...DUTY_FIELDS,
+      DAYS_FIELD,
+    ];
+  }
+
+  getCardSize() {
+    return 8;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6, rows: "auto" };
+  }
+
+  static css = `
+    .scene { position: relative; container-type: inline-size; }
+    .scene > svg { display: block; width: 100%; }
+    .scene .bin { position: absolute; }
+    .top { padding: 16px 16px 12px; }
+    .lead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 44px; }
+    .when { font-size: 36px; line-height: 40px; font-weight: 700; overflow-wrap: anywhere; }
+    .what { font-size: 18px; line-height: 24px; font-weight: 500; margin: 4px 0; }
+    .pill { background: #ffd27a; color: #2b1f00; font-size: 14px; line-height: 20px; font-weight: 500; border-radius: 16px; padding: 6px 12px; }
+    .rows { padding: 0 16px 8px; }
+    @media (prefers-reduced-motion: no-preference) { .beacon { animation: beacon 1.2s ease-in-out infinite; } }
+    @keyframes beacon { 50% { opacity: .35; } }
+  `;
+
+  _night() {
+    if (this._config.scene === "day" || this._config.scene === "night") return this._config.scene === "night";
+    const sun = this._hass.states?.["sun.sun"]?.state;
+    return sun ? sun === "below_horizon" : Boolean(this._hass.themes?.darkMode);
+  }
+
+  content() {
+    const { next, duty } = this._lead();
+    const days = this._until(next.date);
+    const rest = byType(this._upcoming.filter((p) => p.date > next.date));
+    const pill = duty?.evening && !duty.done ? `<span class="pill">${esc(this._t("tonight"))}</span>` : "";
+    const rows = this._config.show_list === false ? "" : rest.map(({ type, dates }) =>
+      `<div class="row">${this._icon(type)}<span class="name">${esc(this._style(type).name)}</span><span class="date muted">${esc(this._short(dates[0]))}</span><span class="count">${esc(this._count(dates[0]))}</span></div>`).join("");
+    return `${this._scene(next.types, days, Boolean(duty))}
+      <div class="top"><div class="lead"><div class="when">${esc(this._relative(next.date))}</div>${duty?.button ? this._button(duty) : pill}</div><div class="what">${esc(this._names(next.types))}</div><div class="muted">${esc(this._long(next.date))}</div></div>
+      ${rows ? `<div class="rows">${rows}</div>` : ""}`;
+  }
+
+  /** The truck comes on the collection day; the evening before the bins stand on the pavement, else by the house. */
+  _scene(types, days, due) {
+    const night = this._night();
+    const truck = days === 0;
+    const out = truck || due;
+    const c = night
+      ? { sky: "#152233", h1: "#1d3338", h2: "#23403f", wall: "#4b4a52", roof: "#5d3430", win: "#ffd27a", door: "#33272a", tree: "#1f4a3c", trunk: "#2b221f", road: "#2c343c", line: ".28", walk: "#4a525a", kerb: "#626b74", box: "#aeb8c0", edge: "#8b969f", cab: "#24704f", glass: "#6f8ea0" }
+      : { sky: "#d6eaf5", h1: "#b9d3c0", h2: "#9fc2a8", wall: "#fff6e8", roof: "#b8573f", win: "#8fc1dc", door: "#6d4c3d", tree: "#3f7d58", trunk: "#6d4c3d", road: "#7b858e", line: ".7", walk: "#d9dcdf", kerb: "#bfc4c8", box: "#f7f9fa", edge: "#d5dbdf", cab: "#2e8b63", glass: "#cfe8f4" };
+    const sky = night
+      ? '<path d="M62 20a18 18 0 1 0 17 25 15 15 0 0 1-17-25z" fill="#f4e7b5"/><g fill="#dfe8f2"><circle cx="24" cy="66" r="1.2"/><circle cx="112" cy="26" r="1.4"/><circle cx="158" cy="52" r="1"/><circle cx="204" cy="22" r="1.4"/><circle cx="262" cy="40" r="1.1"/><circle cx="318" cy="20" r="1.3"/><circle cx="368" cy="44" r="1"/></g>'
+      : '<circle cx="52" cy="38" r="15" fill="#ffd869"/><path d="M112 40h44a10 10 0 0 0-4-19 14 14 0 0 0-26-3 11 11 0 0 0-14 22z" fill="#fff"/>';
+    const tree = (x) => `<g transform="translate(${x} 76)"><path d="M23 78V62h7v16z" fill="${c.trunk}"/><path d="M26.5 0l25 40h-10l15 24h-60l15-24h-10z" fill="${c.tree}"/></g>`;
+    const lamp = `${night ? '<path d="M144 74L98 174h92z" fill="#ffdf94" opacity=".13"/>' : ""}<path d="M120 178V70q0-8 8-8h16" fill="none" stroke="#77828c" stroke-width="4"/><path d="M136 62h18l4 9h-26z" fill="#77828c"/>${night ? '<rect x="136" y="71" width="18" height="4" rx="2" fill="#ffe9b0"/>' : ""}`;
+    const lorry = `<path d="M44 76h102v72H28v-44z" fill="${c.box}"/><path d="M44 76h10l-16 72H28v-44z" fill="${c.edge}"/><rect x="54" y="132" width="92" height="6" fill="${c.cab}"/>
+      <path transform="translate(79 83) scale(1.75)" fill="${c.cab}" d="M21.82,15.42L19.32,19.75C18.83,20.61 17.92,21.06 17,21H15V23L12.5,18.5L15,14V16H17.82L15.6,12.15L19.93,9.65L21.73,12.77C22.25,13.54 22.32,14.57 21.82,15.42M9.21,3.06H14.21C15.19,3.06 16.04,3.63 16.45,4.45L17.45,6.19L19.18,5.19L16.54,9.6L11.39,9.69L13.12,8.69L11.71,6.24L9.5,10.09L5.16,7.59L6.96,4.47C7.37,3.64 8.22,3.06 9.21,3.06M5.05,19.76L2.55,15.43C2.06,14.58 2.13,13.56 2.64,12.79L3.64,11.06L1.91,10.06L7.05,10.14L9.7,14.56L7.97,13.56L6.56,16H11V21H7.4C6.47,21.07 5.55,20.61 5.05,19.76Z"/>
+      <path d="M150 96h26q7 0 10 7l10 24v21h-46z" fill="${c.cab}"/><path d="M157 103h18q4 0 5 4l7 17h-30z" fill="${c.glass}"/><rect class="beacon" x="158" y="90" width="12" height="6" rx="3" fill="#ff9f1c"/>
+      ${night ? '<path d="M196 137l70-14v36z" fill="#ffe9b0" opacity=".2"/>' : ""}<rect x="190" y="134" width="7" height="6" rx="2" fill="#ffe08a"/><rect x="28" y="147" width="170" height="6" fill="#353b41"/>
+      <g fill="#23282d"><circle cx="58" cy="154" r="12"/><circle cx="86" cy="154" r="12"/><circle cx="172" cy="154" r="12"/></g><g fill="#aab2b9"><circle cx="58" cy="154" r="5"/><circle cx="86" cy="154" r="5"/><circle cx="172" cy="154" r="5"/></g>`;
+
+    const shown = types.slice(0, 4);
+    const n = shown.length;
+    // [width, first x, step, bottom] in the picture's own units
+    const [w, x0, step, bottom] = out
+      ? truck ? [n < 3 ? 50 : 44, 208, n < 3 ? 54 : 45, 184] : [n < 3 ? 50 : 44, n < 3 ? 178 : 170, n < 3 ? 56 : 47, 184]
+      : [32, 282 - n * 33, 33, 155];
+    const bins = shown.map((type, i) => {
+      const top = bottom - (w * 173) / 120;
+      return `<div style="position:absolute;left:${((x0 + i * step) / 392) * 100}%;top:${(top / 190) * 100}%;width:${(w / 392) * 100}%">${this._bin(type, 1, false).replace('class="bin"', 'class="bin" style="position:relative"')}</div>`;
+    }).join("");
+    return `<div class="scene"><svg viewBox="0 0 392 190" aria-hidden="true"><rect width="392" height="190" fill="${c.sky}"/>${sky}
+      <path d="M0 118q60-34 128-12t130-8q70-24 134 8v50H0z" fill="${c.h1}"/><path d="M0 134q90-22 190-6t202-8v34H0z" fill="${c.h2}"/>
+      <path d="M288 92h82v62h-82z" fill="${c.wall}"/><path d="M278 94l51-38 51 38z" fill="${c.roof}"/><rect x="300" y="106" width="20" height="20" rx="2" fill="${c.win}"/><rect x="337" y="110" width="21" height="44" rx="2" fill="${c.door}"/>
+      ${tree(truck ? 208 : 29)}<rect y="152" width="392" height="22" fill="${c.road}"/><path d="M8 163h22M50 163h22M92 163h22M134 163h22M176 163h22M218 163h22M260 163h22M302 163h22M344 163h22" stroke="#fff" stroke-width="2" opacity="${c.line}"/>
+      <rect y="172" width="392" height="18" fill="${c.walk}"/><rect y="172" width="392" height="3" fill="${c.kerb}"/>${truck ? lorry : lamp}</svg>${bins}</div>`;
+  }
+}
+
+/* -------------------------------------------------------------- 2. bins */
+
+class WasteBinsCard extends WasteCard {
+  static formFields() {
+    return [TITLE_FIELD, DAYS_FIELD];
+  }
+
+  getCardSize() {
+    return 5;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6, rows: "auto" };
+  }
+
+  static css = `
+    .bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 16px 8px; padding-top: 12px; }
+    .one { display: flex; flex-direction: column; align-items: center; text-align: center; border-radius: 12px; padding: 8px 2px; min-width: 0; }
+    .one[aria-expanded="true"] { background: var(--secondary-background-color); }
+    .one .bin { width: 84px; margin-bottom: 8px; }
+    .one .count { font-size: 20px; line-height: 26px; font-weight: 700; }
+    .one .name { font-size: 15px; line-height: 20px; max-width: 100%; overflow-wrap: anywhere; }
+    .one .date { font-size: 14px; line-height: 20px; }
+    .detail { margin-top: 12px; }
+    .detail .head { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 500; padding-bottom: 8px; }
+  `;
+
+  _act(act, arg) {
+    if (act !== "type") return super._act(act, arg);
+    this._open = this._open === arg ? undefined : arg;
+    this._render();
+  }
+
+  content() {
+    const types = byType(this._upcoming);
+    const bins = types.map(({ type, dates }) => {
+      const days = this._until(dates[0]);
+      const second = days === 0 && dates[1];
+      const sub = days > 0 ? this._short(dates[0]) : second ? this._t("then", this._short(second)) : "";
+      const style = this._style(type);
+      return `<button class="one" data-act="type" data-arg="${esc(type)}" aria-expanded="${this._open === type}">${this._bin(type, Math.max(0.08, 1 - days / 30), days === 0)}<span class="count">${esc(this._count(dates[0]))}</span><span class="name">${esc(shortName(style.name))}</span><span class="date muted">${esc(sub)}</span></button>`;
+    }).join("");
+    const open = types.find((t) => t.type === this._open);
+    const detail = open
+      ? `<div class="detail"><div class="head">${this._icon(open.type)}<span>${esc(this._style(open.type).name)}</span></div><div class="rows">${open.dates.slice(0, 6).map((d) => `<div class="row"><span class="name">${esc(this._long(d))}</span><span class="count muted">${esc(this._count(d))}</span></div>`).join("")}</div></div>`
+      : "";
+    return `<div class="pad">${this._heading(this._t("bins"))}<div class="bins">${bins}</div>${detail}</div>`;
+  }
+}
+
+/* ------------------------------------------------------------- 3. month */
+
+class WasteMonthCard extends WasteCard {
+  static showsEmpty = true;
+
+  static formFields() {
+    return [TITLE_FIELD];
+  }
+
+  getCardSize() {
+    return 8;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 7, rows: "auto" };
+  }
+
+  static css = `
+    .nav { display: flex; align-items: center; justify-content: space-between; margin: -4px -8px 8px; }
+    .nav button { width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; }
+    .nav button[disabled] { opacity: .3; cursor: default; }
+    .failed { padding: 14px 0 0; }
+    .grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+    .wd { text-align: center; font-size: 13px; line-height: 20px; }
+    .day { height: 46px; border-radius: 10px; font-size: 16px; text-align: center; }
+    .day.has, .day.today { font-weight: 700; }
+    .day.today:not(.has) { background: var(--secondary-background-color); }
+    .day.today.has { text-decoration: underline; text-underline-offset: 3px; }
+    .day.past { opacity: .55; }
+    .day[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--card-background-color, #fff), 0 0 0 4px var(--primary-color); }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 14px 0; font-size: 14px; line-height: 20px; }
+    .legend span { display: flex; align-items: center; gap: 6px; }
+    .legend i { width: 14px; height: 14px; border-radius: 4px; flex: none; }
+    .sel { border-top: 1px solid var(--divider-color); padding-top: 14px; display: flex; justify-content: space-between; gap: 12px; line-height: 22px; }
+    .sel b { font-weight: 500; font-size: 16px; }
+    .sel strong { white-space: nowrap; }
+  `;
+
+  get _month() {
+    return this._view || this._now.key.slice(0, 7);
+  }
+
+  _range() {
+    const [y, m] = this._month.split("-").map(Number);
+    return `${this._month}-01|${new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10)}`;
+  }
+
+  _act(act, arg) {
+    if (act === "day") {
+      this._day = arg;
+      this._render();
+    } else if (act === "month") {
+      const [y, m] = this._month.split("-").map(Number);
+      const view = new Date(Date.UTC(y, m - 1 + Number(arg), 1)).toISOString().slice(0, 7);
+      // Back on the current month the card moves on with the calendar again.
+      this._view = view === this._now.key.slice(0, 7) ? undefined : view;
+      this._day = undefined;
+      this._pickups = [];
+      this._render();
+      this._update();
+    } else super._act(act, arg);
+  }
+
+  /** 0 = Sunday ... 6 = Saturday, as set in the user's profile. */
+  _firstWeekday() {
+    const names = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+    const set = names.indexOf(this._hass.locale?.first_weekday);
+    if (set >= 0) return set;
+    try {
+      const locale = new Intl.Locale(this._lang);
+      return (locale.getWeekInfo?.() || locale.weekInfo).firstDay % 7;
+    } catch {
+      return 1;
+    }
+  }
+
+  content() {
+    const month = this._month;
+    const first = dayNumber(`${month}-01`);
+    const length = dayNumber(this._range().split("|")[1]) - first;
+    const start = this._firstWeekday();
+    const offset = (new Date(first * DAY_MS).getUTCDay() - start + 7) % 7;
+    const days = new Map(byDate(this._pickups).map((d) => [d.date, d.types]));
+    const today = this._now.key;
+    const selected = this._day || [...days.keys()].find((d) => d >= today) || (month === today.slice(0, 7) ? today : undefined);
+
+    const weekdays = Array.from({ length: 7 }, (_, i) => {
+      // 1970-01-04 was a Sunday
+      const key = dayKey(3 + start + i);
+      return `<div class="wd muted">${esc(this._date(key, { weekday: "short" }))}</div>`;
+    }).join("");
+    const cells = Array.from({ length }, (_, i) => {
+      const key = dayKey(first + i);
+      const types = days.get(key) || [];
+      const styles = types.map((type) => this._style(type).solid);
+      const part = 100 / (styles.length || 1);
+      const bg = styles.map((s, j) => `${css(s.bg)} ${j * part}% ${(j + 1) * part}%`).join(",");
+      const dark = styles.filter((s) => s.fg === INK).length;
+      // Mixed light and dark halves: white text with an outline reads on both.
+      const text = dark && dark < styles.length ? "color:#fff;text-shadow:0 0 3px #000,0 0 3px #000" : `color:${css(dark ? INK : WHITE)}`;
+      const look = styles.length ? `background:linear-gradient(135deg,${bg});${text}` : "";
+      const cls = ["day", types.length && "has", key === today && "today", key < today && "past"].filter(Boolean).join(" ");
+      const label = [this._long(key), types.length && this._names(types)].filter(Boolean).join(": ");
+      return `<button class="${cls}" data-act="day" data-arg="${key}" aria-pressed="${key === selected}" aria-label="${esc(label)}" style="${i ? "" : `grid-column-start:${offset + 1};`}${look}">${i + 1}</button>`;
+    }).join("");
+    const legend = byType(this._pickups).map(({ type }) => `<span><i style="background:${css(this._style(type).solid.bg)}"></i>${esc(shortName(this._style(type).name))}</span>`).join("");
+    const chosen = selected && days.get(selected);
+    const detail = selected
+      ? `<div class="sel"><div><b>${esc(this._long(selected))}</b><div class="muted">${esc(chosen ? this._names(chosen) : this._error || this._loading || selected < today ? "" : this._t("none"))}</div></div>${chosen && selected >= today ? `<strong>${esc(this._relative(selected))}</strong>` : ""}</div>`
+      : "";
+    // The integration drops past collections, so there is nothing to see before this month.
+    const oldest = Boolean(this._hass.states[this._config.entity].attributes?.waste_types) && month <= today.slice(0, 7);
+    const arrow = (step, icon, label) => `<button data-act="month" data-arg="${step}" aria-label="${esc(this._t(label))}"${step < 0 && oldest ? " disabled" : ""}><ha-icon icon="${icon}" aria-hidden="true"></ha-icon></button>`;
+    return `<div class="pad">${this._heading("")}<div class="nav">${arrow(-1, "mdi:chevron-left", "prev")}<div class="title">${esc(this._date(`${month}-01`, { year: "numeric", month: "long" }))}</div>${arrow(1, "mdi:chevron-right", "next")}</div>
+      <div class="grid">${weekdays}${cells}</div>${this._error ? `<div class="message failed"><span>${esc(this._t("error"))}</span>${this._retry()}</div>` : ""}<div class="legend muted">${legend}</div>${detail}</div>`;
+  }
+}
+
+/* ---------------------------------------------------------- 4. timeline */
+
+class WasteTimelineCard extends WasteCard {
+  static formFields() {
+    return [TITLE_FIELD, { name: "weeks", default: 4, selector: { number: { min: 2, max: 8, mode: "slider" } } }];
+  }
+
+  getCardSize() {
+    return 6;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6, rows: "auto" };
+  }
+
+  static css = `
+    .now { display: flex; align-items: center; gap: 14px; border-radius: 10px; padding: 14px 16px; }
+    .now .when { font-size: 24px; line-height: 30px; font-weight: 700; }
+    .now .what { font-size: 15px; line-height: 20px; }
+    .now > div { flex: 1; min-width: 0; }
+    .now ha-icon { --mdc-icon-size: 36px; }
+    .now .date { font-size: 14px; white-space: nowrap; }
+    .title + .now { margin-top: 12px; }
+    .lane { padding-top: 16px; }
+    .lane .head { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 24px; }
+    .lane .head b { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+    .track { position: relative; height: 40px; margin: 4px 16px 0; }
+    .track::before { content: ""; position: absolute; left: 0; right: 0; top: 18px; height: 4px; border-radius: 2px; background: var(--divider-color); }
+    .dot { position: absolute; top: 4px; width: 32px; height: 32px; margin-left: -16px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; box-shadow: 0 0 0 2px var(--card-background-color, #fff); }
+    @container card (max-width: 340px) { .many .dot { width: 22px; height: 22px; top: 9px; margin-left: -11px; font-size: 12px; } .many .axis span:nth-child(even) { display: none; } }
+    .axis { position: relative; height: 20px; margin: 6px 16px 0; font-size: 13px; line-height: 20px; }
+    .axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+  `;
+
+  content() {
+    const span = this._config.weeks * 7;
+    const pickups = this._upcoming;
+    const next = byDate(pickups)[0];
+    const look = this._style(next.types[0]);
+    const banner = `<div class="now" style="background:${css(look.solid.bg)};color:${css(look.solid.fg)}"><ha-icon icon="${look.icon}" aria-hidden="true"></ha-icon><div><div class="when">${esc(this._relative(next.date))}</div><div class="what">${esc(this._names(next.types))}</div></div><span class="date">${esc(this._short(next.date))}</span></div>`;
+    const lanes = byType(pickups).map(({ type, dates }) => {
+      const style = this._style(type);
+      const dots = dates.filter((d) => this._until(d) <= span).map((d) =>
+        `<span class="dot" title="${esc(this._long(d))}" style="left:${(this._until(d) / span) * 100}%;background:${css(style.solid.bg)};color:${css(style.solid.fg)}">${Number(d.slice(8))}</span>`).join("");
+      return `<div class="lane"><div class="head">${this._icon(type)}<b>${esc(style.name)}</b><span class="muted">${esc(this._relative(dates[0]))}</span></div><div class="track">${dots}</div></div>`;
+    }).join("");
+    const step = this._config.weeks > 5 ? 2 : 1;
+    const marks = [];
+    for (let week = 0; week <= this._config.weeks; week += step) {
+      const key = dayKey(dayNumber(this._now.key) + week * 7);
+      marks.push(`<span style="left:${((week * 7) / span) * 100}%">${esc(week ? new Intl.NumberFormat(this._lang, { style: "unit", unit: "week", unitDisplay: "short" }).format(week) : this._relative(key))}</span>`);
+    }
+    return `<div class="pad${this._config.weeks > 5 ? " many" : ""}">${this._heading("")}${banner}${lanes}<div class="axis muted" aria-hidden="true">${marks.join("")}</div></div>`;
+  }
+}
+
+/* -------------------------------------------------------------- 5. line */
+
+class WasteLineCard extends WasteCard {
+  static formFields() {
+    return [...DUTY_FIELDS, DAYS_FIELD];
+  }
+
+  getCardSize() {
+    return 1;
+  }
+
+  getGridOptions() {
+    return { columns: 12, min_columns: 6, rows: "auto" };
+  }
+
+  static css = `
+    ha-card { display: flex; align-items: center; }
+    .line { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 12px; }
+    .open { flex: 1 1 150px; min-width: 0; display: flex; align-items: center; gap: 12px; border-radius: 22px; }
+    .icons { display: flex; flex: none; }
+    .icons span { width: 44px; height: 44px; border-radius: 22px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px var(--card-background-color, #fff); }
+    .icons span + span { margin-left: -14px; }
+    .text { min-width: 0; }
+    .text b { display: block; font-size: 17px; line-height: 24px; }
+    .text span { display: block; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+  `;
+
+  content() {
+    const { next, duty } = this._lead();
+    const days = this._until(next.date);
+    const same = this._upcoming.filter((p) => p.date > next.date && next.types.includes(p.type))[0];
+    const names = this._names(next.types, true);
+    const extra = days > 1 ? this._long(next.date) : days === 0 && same ? this._t("then", this._short(same.date)) : "";
+    const icons = next.types.slice(0, 4).map((type) => {
+      const style = this._style(type);
+      return `<span style="background:${css(style.solid.bg)};color:${css(style.solid.fg)}"><ha-icon icon="${style.icon}"></ha-icon></span>`;
+    }).join("");
+    return `<div class="line"><button class="open" data-act="more" data-arg=""><span class="icons" aria-hidden="true">${icons}</span><span class="text"><b>${esc(this._relative(next.date))}</b><span class="muted">${esc([names, extra].filter(Boolean).join(" · "))}</span></span></button>${this._button(duty)}</div>`;
+  }
+}
+
+/* ---------------------------------------------------------- registration */
+
+const CARDS = [
+  ["waste-street-card", WasteStreetCard, "Waste Cards: Street", "A street scene with the bins and the truck, and the next date of every waste type."],
+  ["waste-bins-card", WasteBinsCard, "Waste Cards: Bins", "One bin per waste type that fills up as its collection day comes closer."],
+  ["waste-month-card", WasteMonthCard, "Waste Cards: Month", "A month calendar with the collection days in the colors of the waste types."],
+  ["waste-timeline-card", WasteTimelineCard, "Waste Cards: Timeline", "The coming weeks at a glance, one line per waste type."],
+  ["waste-line-card", WasteLineCard, "Waste Cards: One line", "The next collection in a single row, with a button for when the bins are out."],
+];
+
+window.customCards = window.customCards || [];
+for (const [type, cls, name, description] of CARDS) {
+  define(type, cls);
+  if (window.customCards.some((card) => card.type === type)) continue;
+  window.customCards.push({
+    type,
+    name,
+    description,
+    preview: true,
+    documentationURL: DOCS,
+    getEntitySuggestion: (hass, entity) =>
+      entity.startsWith("calendar.") && hass?.states?.[entity]?.attributes?.waste_types ? { config: { type: `custom:${type}`, entity } } : null,
+  });
+}
+console.info(`%c WASTE COLLECTION CARDS %c ${CARD_VERSION} `, "background:#2e7d32;color:#fff", "background:#5f656c;color:#fff");

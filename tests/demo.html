@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Waste Collection Cards demo</title>
+<!-- Shows every card with a made-up calendar, without Home Assistant. Serve the
+     repository root and open /tests/demo.html?dark=1&lang=hu&now=2027-01-20T18:00:00Z -->
+<style>
+  body { margin: 0; padding: 24px; font-family: Roboto, sans-serif; background: var(--page); display: grid; grid-template-columns: repeat(auto-fill, 400px); gap: 24px; align-items: start; }
+  body.light { --page: #f3f4f6; --card-background-color: #fff; --primary-text-color: #1c1f23; --secondary-text-color: #5f656c; --divider-color: #e0e0e0; --secondary-background-color: #eef0f2; --primary-color: #0277bd; }
+  body.dark { --page: #111315; --card-background-color: #1c1f22; --primary-text-color: #e8eaed; --secondary-text-color: #aab2b9; --divider-color: #33383d; --secondary-background-color: #282c30; --primary-color: #4fc3f7; --text-primary-color: #06222f; }
+</style>
+<body>
+<script type="module">
+  const q = new URLSearchParams(location.search);
+  const now = new Date(q.get("now") || "2026-12-31T08:00:00Z");
+  const RealDate = Date;
+  globalThis.Date = class extends RealDate {
+    constructor(...a) { super(...(a.length ? a : [now.getTime()])); }
+    static now() { return now.getTime(); }
+  };
+  document.body.className = q.get("dark") ? "dark" : "light";
+  customElements.define("ha-card", class extends HTMLElement {
+    connectedCallback() { this.style.cssText += ";display:block;background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:12px"; if (this.querySelector(".line")) this.style.display = "flex"; }
+  });
+  const icons = await fetch("/tests/icons.json").then((r) => r.json());
+  customElements.define("ha-icon", class extends HTMLElement {
+    connectedCallback() { this.innerHTML = `<svg viewBox="0 0 24 24" style="display:block;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px)"><path fill="currentColor" d="${icons[this.getAttribute("icon")] || "M4 4h16v16H4z"}"/></svg>`; }
+  });
+  await import("/dist/ha-waste-collection-cards.js");
+
+  const hu = (q.get("lang") || "en") === "hu";
+  const [MIX, GREEN, RECYCLE] = hu ? ["Vegyes hulladék", "Zöldhulladék", "Szelektív hulladék"] : ["General waste", "Garden waste", "Recyclables"];
+  const events = [["2026-12-31", MIX], ["2027-01-07", MIX], ["2027-01-14", MIX], ["2027-01-21", MIX], ["2027-01-21", GREEN], ["2027-01-22", RECYCLE], ["2027-01-28", MIX], ["2027-02-04", MIX]];
+  const ID = "calendar.waste";
+  const hass = window.hass = {
+    language: q.get("lang") || "en",
+    locale: { language: q.get("lang") || "en", first_weekday: "language", time_zone: "server" },
+    config: { time_zone: "Europe/Budapest" },
+    themes: { darkMode: Boolean(q.get("dark")) },
+    states: {
+      [ID]: { state: "on", last_updated: "1", attributes: { waste_types: { [MIX]: { icon: "mdi:trash-can", color: "#6B6B6B" }, [GREEN]: { icon: "mdi:tree", color: "#2E7D32" }, [RECYCLE]: { icon: "mdi:recycle", color: "#2196F3" } } } },
+      "input_datetime.bins_out": { state: "1970-01-01", attributes: { has_date: true, has_time: false } },
+    },
+    calls: [],
+    callApi: async (method, path) => {
+      hass.calls.push(path);
+      if (window.failApi) throw new Error("no API");
+      const range = new URLSearchParams(path.split("?")[1]);
+      return (window.events || events).filter(([d]) => d >= range.get("start").slice(0, 10) && d < range.get("end").slice(0, 10)).map(([date, summary]) => ({ summary, start: { date }, end: { date } }));
+    },
+    callService: async (domain, service, data) => {
+      hass.calls.push([domain, service, data]);
+      window.setHass({ states: { ...window.hass.states, [data.entity_id]: { ...window.hass.states[data.entity_id], state: data.date || data.datetime } } });
+    },
+  };
+  window.setHass = (change) => { window.hass = { ...window.hass, ...change }; for (const el of document.querySelectorAll("[data-card]")) el.hass = window.hass; };
+  window.show = (type, config = {}) => {
+    const el = document.createElement(`waste-${type}-card`);
+    el.dataset.card = type;
+    el.setConfig({ type: `custom:waste-${type}-card`, entity: ID, ...config });
+    el.hass = window.hass;
+    document.body.append(el);
+    return el;
+  };
+  if (!q.get("empty")) {
+    const done = { done_entity: "input_datetime.bins_out" };
+    for (const type of ["street", "bins", "month", "timeline", "line"]) show(type, type === "line" ? done : type === "street" && q.get("dark") ? { scene: "night" } : {});
+  }
+  window.ready = true;
+</script>
