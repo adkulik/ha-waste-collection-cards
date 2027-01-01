@@ -5,7 +5,7 @@
  * Six dashboard cards that read a waste collection calendar, made for
  * mampfes/hacs_waste_collection_schedule. MIT License.
  */
-const CARD_VERSION = "1.6.0";
+const CARD_VERSION = "1.7.0";
 const DOCS = "https://github.com/adkulik/ha-waste-collection-cards";
 
 /* ------------------------------------------------------------------ texts */
@@ -30,8 +30,8 @@ const TEXT = {
 };
 
 const EDITOR_TEXT = {
-  en: { entity: "Waste collection calendar", entities: "Further calendars (optional)", hidden_types: "Waste types to leave out (optional)", transparent: "Transparent background", put_out_by: "Has to be out by (optional)", scene_theme: "Follows the theme", title: "Title (empty = default)", days: "Days ahead", done_entity: "Date helper for the “Put out” button (optional)", put_out_from: "Remind the day before from", only_when_due: "Show only when bins have to go out", only_when_due_help: "From the reminder on the day before until noon on the collection day. While you edit the dashboard the card is always visible.", show_list: "Show the next date of every waste type", scene: "Picture", weeks: "Weeks shown", scene_auto: "Follows the sun", scene_day: "Always day", scene_night: "Always night", done_help: "Create it under Settings → Devices & services → Helpers → Date and/or time → Date. Without it the button is not shown.", types: "Name, icon and color of the waste types", types_help: "Applies to this card only.", types_none: "No collections were found in the calendar.", name: "Name (empty = default)", icon: "Icon", color: "Color", reset: "Restore default" },
-  hu: { entity: "Hulladéknaptár", entities: "További naptárak (nem kötelező)", hidden_types: "Kihagyott hulladékfajták (nem kötelező)", transparent: "Átlátszó háttér", put_out_by: "Eddig legyen kint (nem kötelező)", scene_theme: "A témához igazodik", title: "Cím (üresen: alapértelmezett)", days: "Ennyi napra előre", done_entity: "Dátum segéd a „Kitettem” gombhoz (nem kötelező)", put_out_from: "Emlékeztetés előző nap ettől", only_when_due: "Csak akkor látszik, ha teendő van", only_when_due_help: "Az előző napi emlékeztetéstől a szállítás napján délig. Az irányítópult szerkesztésekor mindig látszik.", show_list: "Minden hulladékfajta következő napja", scene: "Kép", weeks: "Megjelenített hetek", scene_auto: "A nap állását követi", scene_day: "Mindig nappal", scene_night: "Mindig éjszaka", done_help: "Itt hozd létre: Beállítások → Eszközök és szolgáltatások → Segédek → Dátum és/vagy idő → Dátum. Enélkül a gomb nem jelenik meg.", types: "Hulladékfajták neve, ikonja és színe", types_help: "Csak erre a kártyára érvényes.", types_none: "A naptárban nincs szállítás.", name: "Név (üresen: alapértelmezett)", icon: "Ikon", color: "Szín", reset: "Alapértelmezett visszaállítása" },
+  en: { entity: "Waste collection calendar", entities: "Further calendars (optional)", hidden_types: "Waste types to leave out (optional)", transparent: "Transparent background", put_out_by: "Has to be out by (optional)", scene_theme: "Follows the theme", title: "Title (empty = default)", days: "Days ahead", done_entity: "Date helper for the “Put out” button (optional)", put_out_from: "Remind the day before from", only_when_due: "Show only when bins have to go out", only_when_due_help: "From the reminder on the day before until noon on the collection day. While you edit the dashboard the card is always visible.", show_list: "Show the next date of every waste type", scene: "Picture", weeks: "Weeks shown", scene_auto: "Follows the sun", scene_day: "Always day", scene_night: "Always night", done_help: "It remembers that the bins are out. Without it the button is not shown.", helper_create: "Create the helper", helper_name: "Bins out", helper_failed: "The helper could not be created. Create it under Settings → Devices & services → Helpers → Date and/or time → Date.", types: "Name, icon and color of the waste types", types_help: "Applies to this card only.", types_none: "No collections were found in the calendar.", name: "Name (empty = default)", icon: "Icon", color: "Color", reset: "Restore default" },
+  hu: { entity: "Hulladéknaptár", entities: "További naptárak (nem kötelező)", hidden_types: "Kihagyott hulladékfajták (nem kötelező)", transparent: "Átlátszó háttér", put_out_by: "Eddig legyen kint (nem kötelező)", scene_theme: "A témához igazodik", title: "Cím (üresen: alapértelmezett)", days: "Ennyi napra előre", done_entity: "Dátum segéd a „Kitettem” gombhoz (nem kötelező)", put_out_from: "Emlékeztetés előző nap ettől", only_when_due: "Csak akkor látszik, ha teendő van", only_when_due_help: "Az előző napi emlékeztetéstől a szállítás napján délig. Az irányítópult szerkesztésekor mindig látszik.", show_list: "Minden hulladékfajta következő napja", scene: "Kép", weeks: "Megjelenített hetek", scene_auto: "A nap állását követi", scene_day: "Mindig nappal", scene_night: "Mindig éjszaka", done_help: "Ez jegyzi meg, hogy a kukák már kint vannak. Enélkül a gomb nem jelenik meg.", helper_create: "Segéd létrehozása", helper_name: "Kuka kitéve", helper_failed: "A segédet nem sikerült létrehozni. Itt tudod kézzel: Beállítások → Eszközök és szolgáltatások → Segédek → Dátum és/vagy idő → Dátum.", types: "Hulladékfajták neve, ikonja és színe", types_help: "Csak erre a kártyára érvényes.", types_none: "A naptárban nincs szállítás.", name: "Név (üresen: alapértelmezett)", icon: "Ikon", color: "Szín", reset: "Alapértelmezett visszaállítása" },
 };
 
 /* ---------------------------------------------------------------- helpers */
@@ -284,9 +284,33 @@ const EDITOR_STYLE = `
   details[open] .arrow { transform: rotate(180deg); }
   details > div { padding: 4px 12px 12px; }
   button { font: inherit; font-size: 14px; font-weight: 500; min-height: 44px; padding: 0 12px; margin-top: 4px; border: 0; border-radius: 22px; background: none; color: var(--primary-color); cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .helper { margin-bottom: 16px; }
+  .helper button { margin: 0; border: 1px solid var(--divider-color); }
+  .helper p { margin: 8px 0 0; color: var(--error-color); }
+  .helper p:empty { display: none; }
   button:focus-visible { outline: 2px solid var(--primary-color); }
   [hidden] { display: none !important; }
 `;
+
+/** The entity id of the date helper called `name`. It is created once: all cards can share it. */
+export async function dateHelper(hass, name) {
+  const all = await hass.callWS({ type: "input_datetime/list" });
+  let helper = all.find((item) => item.name === name && item.has_date);
+  const created = !helper;
+  if (created) helper = await hass.callWS({ type: "input_datetime/create", name, icon: "mdi:trash-can-outline", has_date: true, has_time: false });
+  for (let i = 0; i < 20; i++) {
+    const entities = await hass.callWS({ type: "config/entity_registry/list" });
+    const id = entities.find((entity) => entity.platform === "input_datetime" && entity.unique_id === helper.id)?.entity_id;
+    if (id) {
+      // A new helper holds the current day, which would read as "out" on a collection day.
+      if (created) await hass.callService("input_datetime", "set_datetime", { entity_id: id, date: "1970-01-01" });
+      return id;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error(`no entity for the helper ${helper.id}`);
+}
 
 /** The settings of a card, and below them the look of every waste type in its calendars. */
 class WasteCardEditor extends HTMLElement {
@@ -327,10 +351,18 @@ class WasteCardEditor extends HTMLElement {
     if (key !== this._schemaKey) {
       this._schemaKey = key;
       const { schema, computeLabel, computeHelper } = this.cardClass.getConfigForm(hass, known);
-      Object.assign(this._form, { schema, computeLabel, computeHelper });
+      // The button for the date helper stands right below its field.
+      const cut = schema.findIndex((field) => field.name === "done_entity") + 1 || schema.length;
+      Object.assign(this._form, { schema: schema.slice(0, cut), computeLabel, computeHelper });
+      Object.assign(this._more, { schema: schema.slice(cut), computeLabel, computeHelper });
+      this._more.hidden = cut === schema.length;
+      this._asksHelper = cut < schema.length;
     }
-    this._form.hass = hass;
-    this._form.data = this._config;
+    for (const form of [this._form, this._more]) {
+      form.hass = hass;
+      form.data = this._config;
+    }
+    this._helper.hidden = !this._asksHelper || Boolean(this._config.done_entity) || !hass.user?.is_admin;
 
     const order = types.join("\n");
     if (order !== this._order) {
@@ -365,15 +397,33 @@ class WasteCardEditor extends HTMLElement {
 
   _build() {
     const text = editorText(this._hass);
-    this.shadowRoot.innerHTML = `<style>${EDITOR_STYLE}</style><ha-form></ha-form><section hidden><h3>${esc(text.types)}</h3><p>${esc(text.types_help)}</p><p class="none" hidden>${esc(text.types_none)}</p><div class="list"></div></section>`;
+    this.shadowRoot.innerHTML = `<style>${EDITOR_STYLE}</style><ha-form></ha-form><div class="helper" hidden><button type="button">${esc(text.helper_create)}</button><p role="alert"></p></div><ha-form class="more"></ha-form><section hidden><h3>${esc(text.types)}</h3><p>${esc(text.types_help)}</p><p class="none" hidden>${esc(text.types_none)}</p><div class="list"></div></section>`;
     const find = (selector) => this.shadowRoot.querySelector(selector);
     this._form = find("ha-form");
+    this._more = find(".more");
+    this._helper = find(".helper");
     this._section = find("section");
     this._none = find(".none");
     this._list = find(".list");
-    this._form.addEventListener("value-changed", (ev) => {
-      ev.stopPropagation();
-      this._change(ev.detail.value);
+    for (const form of [this._form, this._more]) {
+      form.addEventListener("value-changed", (ev) => {
+        ev.stopPropagation();
+        this._change(ev.detail.value);
+      });
+    }
+    const button = find(".helper button");
+    button.addEventListener("click", async () => {
+      const problem = find(".helper p");
+      button.disabled = true;
+      problem.textContent = "";
+      try {
+        const id = await dateHelper(this._hass, text.helper_name);
+        this._change({ ...this._config, done_entity: id });
+      } catch (err) {
+        console.warn("ha-waste-collection-cards:", err);
+        problem.textContent = text.helper_failed;
+      }
+      button.disabled = false;
     });
   }
 

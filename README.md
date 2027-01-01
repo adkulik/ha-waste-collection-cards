@@ -83,10 +83,9 @@ types:
 
 ### The "Put out" button
 
-The button lets everyone at home see that the bins are already out. It needs a place to remember that, a date helper:
+The button lets everyone at home see that the bins are already out. It needs a place to remember that, a date helper. Press **Create the helper** in the card's editor, and it is created and selected for you. Further cards share the same helper.
 
-1. **Settings → Devices & services → Helpers → Create helper → Date and/or time**, choose **Date**.
-2. Select it in the card's editor as the date helper.
+You can also create one yourself under **Settings → Devices & services → Helpers → Create helper → Date and/or time → Date**, and select it in the editor.
 
 The button is there from noon on the day before (`put_out_from`) until noon on the collection day. Tapping it stores the collection date in the helper, so it never has to be reset. An automation can use it too, for example to remind you only while the bins are still inside:
 

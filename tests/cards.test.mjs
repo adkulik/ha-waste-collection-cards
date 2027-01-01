@@ -93,3 +93,21 @@ test("the editor stores only what differs from the calendar", () => {
   assert.deepEqual(card.withType(yellow, "Paper", {}, paper), config);
   assert.deepEqual(card.withType(config, "Bio", {}, card.lookOf(hass, [], "Bio")), { entity: "calendar.a" });
 });
+
+test("the date helper is created once and starts as not out", async () => {
+  const items = [];
+  const calls = [];
+  const hass = {
+    callWS: async ({ type, ...data }) => {
+      if (type === "input_datetime/list") return [...items];
+      if (type === "config/entity_registry/list") return items.map((item) => ({ platform: "input_datetime", unique_id: item.id, entity_id: `input_datetime.${item.id}` }));
+      items.push({ ...data, id: "bins_out" });
+      return items.at(-1);
+    },
+    callService: async (...call) => calls.push(call),
+  };
+  assert.equal(await card.dateHelper(hass, "Bins out"), "input_datetime.bins_out");
+  assert.equal(await card.dateHelper(hass, "Bins out"), "input_datetime.bins_out");
+  assert.equal(items.length, 1);
+  assert.deepEqual(calls, [["input_datetime", "set_datetime", { entity_id: "input_datetime.bins_out", date: "1970-01-01" }]]);
+});
