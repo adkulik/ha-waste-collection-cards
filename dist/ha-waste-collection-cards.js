@@ -5,7 +5,7 @@
  * Six dashboard cards that read a waste collection calendar, made for
  * mampfes/hacs_waste_collection_schedule. MIT License.
  */
-const CARD_VERSION = "1.5.0";
+const CARD_VERSION = "1.6.0";
 const DOCS = "https://github.com/adkulik/ha-waste-collection-cards";
 
 /* ------------------------------------------------------------------ texts */
@@ -30,8 +30,8 @@ const TEXT = {
 };
 
 const EDITOR_TEXT = {
-  en: { entity: "Waste collection calendar", entities: "Further calendars (optional)", hidden_types: "Waste types to leave out (optional)", transparent: "Transparent background", put_out_by: "Has to be out by (optional)", scene_theme: "Follows the theme", title: "Title (empty = default)", days: "Days ahead", done_entity: "Date helper for the “Put out” button (optional)", put_out_from: "Remind the day before from", show_list: "Show the next date of every waste type", scene: "Picture", weeks: "Weeks shown", scene_auto: "Follows the sun", scene_day: "Always day", scene_night: "Always night", done_help: "Create it under Settings → Devices & services → Helpers → Date and/or time → Date. Without it the button is not shown.", types: "Name, icon and color of the waste types", types_help: "Applies to this card only.", types_none: "No collections were found in the calendar.", name: "Name (empty = default)", icon: "Icon", color: "Color", reset: "Restore default" },
-  hu: { entity: "Hulladéknaptár", entities: "További naptárak (nem kötelező)", hidden_types: "Kihagyott hulladékfajták (nem kötelező)", transparent: "Átlátszó háttér", put_out_by: "Eddig legyen kint (nem kötelező)", scene_theme: "A témához igazodik", title: "Cím (üresen: alapértelmezett)", days: "Ennyi napra előre", done_entity: "Dátum segéd a „Kitettem” gombhoz (nem kötelező)", put_out_from: "Emlékeztetés előző nap ettől", show_list: "Minden hulladékfajta következő napja", scene: "Kép", weeks: "Megjelenített hetek", scene_auto: "A nap állását követi", scene_day: "Mindig nappal", scene_night: "Mindig éjszaka", done_help: "Itt hozd létre: Beállítások → Eszközök és szolgáltatások → Segédek → Dátum és/vagy idő → Dátum. Enélkül a gomb nem jelenik meg.", types: "Hulladékfajták neve, ikonja és színe", types_help: "Csak erre a kártyára érvényes.", types_none: "A naptárban nincs szállítás.", name: "Név (üresen: alapértelmezett)", icon: "Ikon", color: "Szín", reset: "Alapértelmezett visszaállítása" },
+  en: { entity: "Waste collection calendar", entities: "Further calendars (optional)", hidden_types: "Waste types to leave out (optional)", transparent: "Transparent background", put_out_by: "Has to be out by (optional)", scene_theme: "Follows the theme", title: "Title (empty = default)", days: "Days ahead", done_entity: "Date helper for the “Put out” button (optional)", put_out_from: "Remind the day before from", only_when_due: "Show only when bins have to go out", only_when_due_help: "From the reminder on the day before until noon on the collection day. While you edit the dashboard the card is always visible.", show_list: "Show the next date of every waste type", scene: "Picture", weeks: "Weeks shown", scene_auto: "Follows the sun", scene_day: "Always day", scene_night: "Always night", done_help: "Create it under Settings → Devices & services → Helpers → Date and/or time → Date. Without it the button is not shown.", types: "Name, icon and color of the waste types", types_help: "Applies to this card only.", types_none: "No collections were found in the calendar.", name: "Name (empty = default)", icon: "Icon", color: "Color", reset: "Restore default" },
+  hu: { entity: "Hulladéknaptár", entities: "További naptárak (nem kötelező)", hidden_types: "Kihagyott hulladékfajták (nem kötelező)", transparent: "Átlátszó háttér", put_out_by: "Eddig legyen kint (nem kötelező)", scene_theme: "A témához igazodik", title: "Cím (üresen: alapértelmezett)", days: "Ennyi napra előre", done_entity: "Dátum segéd a „Kitettem” gombhoz (nem kötelező)", put_out_from: "Emlékeztetés előző nap ettől", only_when_due: "Csak akkor látszik, ha teendő van", only_when_due_help: "Az előző napi emlékeztetéstől a szállítás napján délig. Az irányítópult szerkesztésekor mindig látszik.", show_list: "Minden hulladékfajta következő napja", scene: "Kép", weeks: "Megjelenített hetek", scene_auto: "A nap állását követi", scene_day: "Mindig nappal", scene_night: "Mindig éjszaka", done_help: "Itt hozd létre: Beállítások → Eszközök és szolgáltatások → Segédek → Dátum és/vagy idő → Dátum. Enélkül a gomb nem jelenik meg.", types: "Hulladékfajták neve, ikonja és színe", types_help: "Csak erre a kártyára érvényes.", types_none: "A naptárban nincs szállítás.", name: "Név (üresen: alapértelmezett)", icon: "Ikon", color: "Szín", reset: "Alapértelmezett visszaállítása" },
 };
 
 /* ---------------------------------------------------------------- helpers */
@@ -183,6 +183,7 @@ function loadEvents(hass, entity, start, end, version) {
 
 const STYLE = `
   :host { display: block; }
+  :host([hidden]) { display: none; }
   ha-card { height: 100%; box-sizing: border-box; overflow: hidden; container: card / inline-size; color: var(--primary-text-color); }
   ha-card.clear { background: none !important; border-color: transparent !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
   .pad { padding: 16px; }
@@ -454,7 +455,7 @@ class WasteCard extends HTMLElement {
         { name: "transparent", default: false, selector: { boolean: {} } },
       ],
       computeLabel: (field) => text[field.name] || field.name,
-      computeHelper: (field) => (field.name === "done_entity" ? text.done_help : undefined),
+      computeHelper: (field) => ({ done_entity: text.done_help, only_when_due: text.only_when_due_help })[field.name],
     };
   }
 
@@ -491,7 +492,23 @@ class WasteCard extends HTMLElement {
     this._events = {};
     this._loaded = undefined;
     this._error = false;
+    this._updateHidden();
     this._update();
+  }
+
+  /** Home Assistant sets this while the dashboard is edited. */
+  set preview(preview) {
+    this._preview = Boolean(preview);
+    if (this._config) this._updateHidden();
+  }
+
+  get preview() {
+    return Boolean(this._preview);
+  }
+
+  /** Keeps a card that hid itself on the page, so that it can come back. */
+  get connectedWhileHidden() {
+    return this._config?.only_when_due === true;
   }
 
   set hass(hass) {
@@ -594,6 +611,22 @@ class WasteCard extends HTMLElement {
     const helper = this._hass.states?.[this._config.done_entity];
     const usable = Boolean(helper?.attributes?.has_date) && helper.state !== "unavailable";
     return { next, duty: { date: due, evening: due !== this._now.key, button: usable, done: usable && helper.state.slice(0, 10) === due } };
+  }
+
+  /** With `only_when_due`: whether there is something to do, or something wrong to tell. */
+  _needed() {
+    if (!this._hass || !this._now) return false;
+    const { calendars } = this._config;
+    if (!calendars.some((id) => this._hass.states?.[id])) return true;
+    if (!this._pickups) return this._error;
+    return Boolean(this._lead().duty || this._gaps());
+  }
+
+  _updateHidden() {
+    const hide = this._config.only_when_due === true && !this._preview && !this._needed();
+    if (this.hidden === hide) return;
+    this.hidden = hide;
+    this.dispatchEvent(new CustomEvent("card-visibility-changed", { bubbles: true, composed: true, detail: { value: !hide } }));
   }
 
   _act(act, arg) {
@@ -728,6 +761,7 @@ class WasteCard extends HTMLElement {
 
   _render() {
     if (!this._hass || !this._config || !this._now) return;
+    this._updateHidden();
     const message = this._message();
     const retry = this._error && !this._pickups ? this._retry() : "";
     const content = message === null ? this.content() : `<div class="message"><span>${esc(message)}</span>${retry}</div>`;
@@ -745,6 +779,7 @@ const DUTY_FIELDS = [
   { name: "done_entity", selector: { entity: { domain: "input_datetime" } } },
   { name: "put_out_from", default: 12, selector: { number: { min: 0, max: 23, mode: "box", unit_of_measurement: "h" } } },
   { name: "put_out_by", selector: { time: { no_second: true } } },
+  { name: "only_when_due", default: false, selector: { boolean: {} } },
 ];
 
 /* ------------------------------------------------------------ 1. street */
@@ -1160,23 +1195,32 @@ class WasteTruckCard extends WasteStreetCard {
 /* ---------------------------------------------------------- registration */
 
 const CARDS = [
-  ["waste-collection-street-card", WasteStreetCard, "Waste Cards: Street", "A street scene with the bins and the truck, and the next date of every waste type."],
-  ["waste-collection-truck-card", WasteTruckCard, "Waste Cards: Truck", "A rendered garbage truck with the bins of the next collection, and the next date of every waste type."],
-  ["waste-bins-card", WasteBinsCard, "Waste Cards: Bins", "One bin per waste type that fills up as its collection day comes closer."],
-  ["waste-month-card", WasteMonthCard, "Waste Cards: Month", "A month calendar with the collection days in the colors of the waste types."],
-  ["waste-timeline-card", WasteTimelineCard, "Waste Cards: Timeline", "The coming weeks at a glance, one line per waste type."],
-  ["waste-line-card", WasteLineCard, "Waste Cards: One line", "The next collection in a single row, with a button for when the bins are out."],
+  ["waste-collection-street-card", WasteStreetCard, "Waste Cards: Street", "A street scene with the bins and the truck, and the next date of every waste type.", "Utcakép", "Utcakép a kukákkal és a kukásautóval, alatta minden hulladékfajta következő napja."],
+  ["waste-collection-truck-card", WasteTruckCard, "Waste Cards: Truck", "A rendered garbage truck with the bins of the next collection, and the next date of every waste type.", "Kukásautó", "Kukásautó a következő szállítás kukáival, alatta minden hulladékfajta következő napja."],
+  ["waste-bins-card", WasteBinsCard, "Waste Cards: Bins", "One bin per waste type that fills up as its collection day comes closer.", "Kukák", "Hulladékfajtánként egy kuka, amely a szállítás közeledtével megtelik."],
+  ["waste-month-card", WasteMonthCard, "Waste Cards: Month", "A month calendar with the collection days in the colors of the waste types.", "Havi naptár", "Havi naptár a szállítási napokkal, a hulladékfajták színeivel."],
+  ["waste-timeline-card", WasteTimelineCard, "Waste Cards: Timeline", "The coming weeks at a glance, one line per waste type.", "Idővonal", "A következő hetek egy pillantásra, hulladékfajtánként egy sorban."],
+  ["waste-line-card", WasteLineCard, "Waste Cards: One line", "The next collection in a single row, with a button for when the bins are out.", "Egysoros", "A következő szállítás egyetlen sorban, „Kitettem” gombbal."],
 ];
 
 define("waste-collection-cards-editor", WasteCardEditor);
+/** Hungarian texts in the list of cards; the English name stays findable there. Read only when the list opens, as the language is not known before. */
+const inHungarian = () => {
+  const hass = document.querySelector("home-assistant")?.hass;
+  return String(hass?.locale?.language || hass?.language || "").startsWith("hu");
+};
 window.customCards = window.customCards || [];
-for (const [type, cls, name, description] of CARDS) {
+for (const [type, cls, name, description, nameHu, descriptionHu] of CARDS) {
   define(type, cls);
   if (window.customCards.some((card) => card.type === type)) continue;
   window.customCards.push({
     type,
-    name,
-    description,
+    get name() {
+      return inHungarian() ? `Hulladék: ${nameHu}` : name;
+    },
+    get description() {
+      return inHungarian() ? `${descriptionHu} (${name})` : description;
+    },
     preview: true,
     documentationURL: DOCS,
     getEntitySuggestion: (hass, entity) =>

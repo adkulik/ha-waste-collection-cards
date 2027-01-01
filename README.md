@@ -66,6 +66,7 @@ entity: calendar.waste_collection
 | `done_entity` | street, truck, line | – | A date helper for the **Put out** button, see below. |
 | `put_out_from` | street, truck, line | `12` | The hour from which the card reminds you on the day before. |
 | `put_out_by` | street, truck, line | – | The time by which the bins have to be out, such as `"6:00"`. The card shows it next to the date. |
+| `only_when_due` | street, truck, line | `false` | Shows the card only when bins have to go out: from `put_out_from` on the day before until noon on the collection day. While you edit the dashboard it is always visible. |
 | `hidden_types` | all | – | A list of waste types to leave out, with their names as in the calendar. |
 | `transparent` | all | `false` | Shows the card without its background and border. |
 | `types` | all | – | Your own name, icon or color per waste type. The visual editor lists the waste types of the calendar. |
